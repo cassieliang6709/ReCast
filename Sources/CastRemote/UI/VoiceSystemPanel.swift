@@ -81,23 +81,18 @@ struct VoiceSystemPanel: View {
                                 }
                             }
                         } label: {
-                            HStack(spacing: 5) {
-                                Text(viewModel.inputTriggerKey.title)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundColor(palette.text)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 8.5, weight: .semibold))
-                                    .foregroundColor(palette.muted)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(palette.surfaceAlt)
-                            )
+                            Text(viewModel.inputTriggerKey.title)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(palette.text)
                         }
                         .menuStyle(.borderlessButton)
                         .fixedSize()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(palette.surfaceAlt)
+                        )
                     }
                 }
 

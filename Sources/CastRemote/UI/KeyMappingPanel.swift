@@ -271,26 +271,21 @@ struct KeyMappingPanel: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 5) {
-                        Text(currentTitle)
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(
-                                currentTarget == .disabled ? palette.muted : palette.text
-                            )
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 8.5, weight: .semibold))
-                            .foregroundColor(palette.muted)
-                    }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(palette.surfaceAlt)
-                    )
+                    Text(currentTitle)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(
+                            currentTarget == .disabled ? palette.muted : palette.text
+                        )
+                        .lineLimit(1)
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(palette.surfaceAlt)
+                )
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.55)
             }
