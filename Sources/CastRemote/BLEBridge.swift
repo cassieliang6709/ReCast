@@ -21,13 +21,14 @@ final class BLEBridge: NSObject {
     // This V2 bridge owns one X6 ATVV connection.
     private let nameHint: String?
     private let savedUUIDPath: String
+    private let legacySavedUUIDPath: String
     private let recordingPrefix: String
     private let logTag: String
     private let resetSessionOnConnect: Bool
 
-    /// Where we persist a previously-discovered peripheral UUID so the next
-    /// launch can attempt `retrievePeripherals` directly without scanning.
-    private static let appSupportDirectory = NSString(
+    /// Legacy vRemote directory checked as a backwards-compatible fallback
+    /// when reading a previously saved peripheral UUID.
+    private static let legacyAppSupportDirectory = NSString(
         string: "~/Library/Application Support/vRemote"
     ).expandingTildeInPath
 
@@ -88,14 +89,20 @@ final class BLEBridge: NSObject {
         resetSessionOnConnect: Bool
     ) {
         self.nameHint = nameHint
-        self.savedUUIDPath = URL(
-            fileURLWithPath: Self.appSupportDirectory
+        self.savedUUIDPath = AppStorage.applicationSupportDirectory
+            .appendingPathComponent(savedUUIDFilename).path
+        self.legacySavedUUIDPath = URL(
+            fileURLWithPath: Self.legacyAppSupportDirectory
         ).appendingPathComponent(savedUUIDFilename).path
         self.recordingPrefix = recordingPrefix
         self.logTag = logTag
         self.resetSessionOnConnect = resetSessionOnConnect
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    deinit {
+        stopKeepAliveTimer()
     }
 
     func start() {
@@ -237,15 +244,8 @@ final class BLEBridge: NSObject {
             return
         }
 
-        if let uuidString = try? String(
-            contentsOfFile: savedUUIDPath,
-            encoding: .utf8
-        ),
-            let uuid = UUID(
-                uuidString: uuidString.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                )
-            )
+        if let uuid = Self.readSavedUUID(from: savedUUIDPath)
+            ?? Self.readSavedUUID(from: legacySavedUUIDPath)
         {
             let known = central.retrievePeripherals(withIdentifiers: [uuid])
             if let candidate = known.first, matches(candidate) {
@@ -265,6 +265,13 @@ final class BLEBridge: NSObject {
             withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
         )
+    }
+
+    private static func readSavedUUID(from path: String) -> UUID? {
+        guard let uuidString = try? String(contentsOfFile: path, encoding: .utf8) else {
+            return nil
+        }
+        return UUID(uuidString: uuidString.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     fileprivate func saveUUID(_ id: UUID) {
@@ -345,18 +352,19 @@ final class BLEBridge: NSObject {
 
     /// Start a periodic timer that keeps the ATVV voice stream alive while
     /// the remote thinks the user is holding the voice button.
-    private var keepAliveTimer: Timer?
+    private var keepAliveTimer: DispatchSourceTimer?
     private func startKeepAliveTimer() {
         stopKeepAliveTimer()
-        keepAliveTimer = Timer.scheduledTimer(
-            withTimeInterval: 4.0,
-            repeats: true
-        ) { [weak self] _ in
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + 4.0, repeating: 4.0)
+        timer.setEventHandler { [weak self] in
             self?.sendKeepAlive()
         }
+        timer.resume()
+        keepAliveTimer = timer
     }
     private func stopKeepAliveTimer() {
-        keepAliveTimer?.invalidate()
+        keepAliveTimer?.cancel()
         keepAliveTimer = nil
     }
 

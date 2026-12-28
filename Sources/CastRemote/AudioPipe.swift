@@ -23,6 +23,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     }
 
     private static let targetDeviceName = "vRemoteDr 2ch"
+    static let virtualDriverUID = "vRemoteDr2ch_UID"
     private static let outputSampleRate: Double = 48_000
     private static let outputChannels: AVAudioChannelCount = 2
 
@@ -52,7 +53,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     private var remoteInputEnabled = AppStorage.remoteInputEnabled
     private var outputDeviceID: AudioDeviceID?
     private var outputIOProcID: AudioDeviceIOProcID?
-    private var savedDefaultInputDeviceID: AudioDeviceID?
+    private var savedDefaultInputDeviceUID: String?
 
     private var pendingMac: [Float] = []
     private var pendingMacIndex = 0
@@ -66,7 +67,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     private var remoteSessionScheduledBuffers = 0
     private var remoteSessionRenderedFrames = 0
     private var loggedFirstRemoteRender = false
-    private var diagnosticsTimer: Timer?
+    private var diagnosticsTimer: DispatchSourceTimer?
 
     var onMacLevel: ((Double) -> Void)?
     var onRouteChanged: ((Bool) -> Void)?
@@ -75,6 +76,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
 
     private override init() {
         super.init()
+        savedDefaultInputDeviceUID = AppStorage.savedDefaultInputUID
 
         if let deviceID = Self.findOutputDevice(named: Self.targetDeviceName) {
             startOutputDevice(deviceID)
@@ -89,6 +91,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
             startDiagnosticsTimer()
         }
         if AppStorage.separateRemoteMicMode {
+            recoverDefaultInputIfStranded()
             print("[AUDIO] 独立麦模式已开启：平时不采集 MacBook 麦克风，按遥控器语音键时自动切到 vRemoteDr 2ch")
         } else if macInputEnabled {
             requestBuiltInMicAccess()
@@ -180,13 +183,54 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         }
     }
 
+    func setSeparateRemoteMicMode(_ enabled: Bool) {
+        AppStorage.separateRemoteMicMode = enabled
+        stateLock.lock()
+        let active = mixActive
+        let macEnabled = macInputEnabled
+        if enabled {
+            pendingMac.removeAll(keepingCapacity: true)
+            pendingMacIndex = 0
+        }
+        stateLock.unlock()
+
+        if enabled {
+            setMacCaptureEnabled(false)
+            onMacLevel?(-120)
+            if !active {
+                restoreDefaultInputIfNeeded()
+                recoverDefaultInputIfStranded()
+            }
+            print("[AUDIO] 独立麦模式已开启：平时不采集 MacBook 麦克风，按遥控器语音键时自动切到 \(Self.targetDeviceName)")
+        } else {
+            restoreDefaultInputIfNeeded()
+            if macEnabled {
+                setMacCaptureEnabled(true)
+            }
+            print("[AUDIO] 独立麦模式已关闭：恢复双麦克风混音模式")
+        }
+        onRouteChanged?(active)
+    }
+
+    func recoverDefaultInputIfStranded() {
+        guard AppStorage.separateRemoteMicMode else { return }
+        guard let currentID = Self.defaultInputDeviceID() else { return }
+        let currentUID = Self.deviceUID(for: currentID)
+        guard currentUID == Self.virtualDriverUID || (outputDeviceID != nil && currentID == outputDeviceID) else {
+            return
+        }
+        let savedUID = takeSavedDefaultInputUID()
+        print("[AUDIO] 检测到系统默认麦克风仍停留在 \(Self.targetDeviceName)，尝试自动恢复…")
+        restoreDefaultInput(savedUID: savedUID)
+    }
+
     var isMacInputEnabled: Bool { inputState.macEnabled }
     var isRemoteInputEnabled: Bool { inputState.remoteEnabled }
     var isOutputDeviceAvailable: Bool { outputDeviceID != nil }
 
     func stop() {
         restoreDefaultInputIfNeeded()
-        diagnosticsTimer?.invalidate()
+        diagnosticsTimer?.cancel()
         diagnosticsTimer = nil
 
         if captureSession.isRunning {
@@ -617,16 +661,46 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         }
     }
 
+    static func resolveFallbackRestoreTarget(
+        savedUID: String?,
+        availableUIDs: Set<String>,
+        builtInUID: String?,
+        virtualDriverUID: String = "vRemoteDr2ch_UID"
+    ) -> String? {
+        if let savedUID, !savedUID.isEmpty, savedUID != virtualDriverUID, availableUIDs.contains(savedUID) {
+            return savedUID
+        }
+        if let builtInUID, !builtInUID.isEmpty, builtInUID != virtualDriverUID, availableUIDs.contains(builtInUID) {
+            return builtInUID
+        }
+        return nil
+    }
+
+    private func takeSavedDefaultInputUID() -> String? {
+        stateLock.lock()
+        let saved = savedDefaultInputDeviceUID ?? AppStorage.savedDefaultInputUID
+        savedDefaultInputDeviceUID = nil
+        stateLock.unlock()
+        AppStorage.savedDefaultInputUID = nil
+        return saved
+    }
+
     private func switchDefaultInputToRemoteIfNeeded() {
         guard let vRemoteID = outputDeviceID else { return }
         let current = Self.defaultInputDeviceID()
-        if current == vRemoteID { return }
-        if savedDefaultInputDeviceID == nil, let current, current != vRemoteID {
-            savedDefaultInputDeviceID = current
+        let currentUID = current.flatMap(Self.deviceUID(for:))
+        if current == vRemoteID || currentUID == Self.virtualDriverUID { return }
+
+        if let currentUID, !currentUID.isEmpty, currentUID != Self.virtualDriverUID {
+            stateLock.lock()
+            savedDefaultInputDeviceUID = currentUID
+            stateLock.unlock()
+            AppStorage.savedDefaultInputUID = currentUID
         }
+
         let status = Self.setDefaultInputDeviceID(vRemoteID)
         if status == noErr {
-            let prevName = savedDefaultInputDeviceID.flatMap(Self.deviceName) ?? "unknown"
+            let prevName = current.flatMap(Self.deviceName) ?? currentUID ?? "unknown"
             print("[AUDIO] 已临时切换系统默认麦克风 -> \(Self.targetDeviceName)（原设备：\(prevName)）")
         } else {
             print("[AUDIO] ⚠️ 切换系统默认麦克风失败: OSStatus=\(status)")
@@ -634,15 +708,134 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     }
 
     private func restoreDefaultInputIfNeeded() {
-        guard let saved = savedDefaultInputDeviceID else { return }
-        savedDefaultInputDeviceID = nil
-        let status = Self.setDefaultInputDeviceID(saved)
+        guard let savedUID = takeSavedDefaultInputUID() else { return }
+        restoreDefaultInput(savedUID: savedUID)
+    }
+
+    private func restoreDefaultInput(savedUID: String?) {
+        let availableUIDs = Self.allInputDeviceUIDs()
+        let builtInUID = Self.builtInInputDeviceID().flatMap(Self.deviceUID(for:))
+        guard let targetUID = Self.resolveFallbackRestoreTarget(
+            savedUID: savedUID,
+            availableUIDs: availableUIDs,
+            builtInUID: builtInUID,
+            virtualDriverUID: Self.virtualDriverUID
+        ) else {
+            print("[AUDIO] ⚠️ 无法恢复系统默认麦克风：原设备与内置麦克风均不可用")
+            return
+        }
+        guard let targetID = Self.deviceID(forUID: targetUID) else {
+            print("[AUDIO] ⚠️ 无法恢复系统默认麦克风：找不到设备 UID=\(targetUID)")
+            return
+        }
+        let status = Self.setDefaultInputDeviceID(targetID)
         if status == noErr {
-            let name = Self.deviceName(saved) ?? "id=\(saved)"
-            print("[AUDIO] 已恢复系统默认麦克风 -> \(name)")
+            let name = Self.deviceName(targetID) ?? targetUID
+            if targetUID == savedUID {
+                print("[AUDIO] 已恢复系统默认麦克风 -> \(name)")
+            } else {
+                print("[AUDIO] 原设备已断开，已回退系统默认麦克风 -> \(name)")
+            }
         } else {
             print("[AUDIO] ⚠️ 恢复系统默认麦克风失败: OSStatus=\(status)")
         }
+    }
+
+    static func deviceUID(for deviceID: AudioDeviceID) -> String? {
+        var uidRef: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceUID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(
+            deviceID, &address, 0, nil, &size, &uidRef
+        ) == noErr else { return nil }
+        return uidRef?.takeRetainedValue() as String?
+    }
+
+    static func deviceID(forUID uid: String) -> AudioDeviceID? {
+        guard !uid.isEmpty else { return nil }
+        for id in allDeviceIDs() where id != 0 {
+            if deviceUID(for: id) == uid {
+                return id
+            }
+        }
+        return nil
+    }
+
+    static func builtInInputDeviceID() -> AudioDeviceID? {
+        let devices = allDeviceIDs().filter {
+            $0 != 0 && hasInputStreams($0) && deviceUID(for: $0) != virtualDriverUID
+        }
+        if let builtIn = devices.first(where: {
+            transportType(for: $0) == kAudioDeviceTransportTypeBuiltIn
+        }) {
+            return builtIn
+        }
+        return devices.first(where: {
+            deviceUID(for: $0) == "BuiltInMicrophoneDevice"
+        })
+    }
+
+    static func allInputDeviceUIDs() -> Set<String> {
+        var result = Set<String>()
+        for id in allDeviceIDs() where id != 0 && hasInputStreams(id) {
+            if let uid = deviceUID(for: id), !uid.isEmpty {
+                result.insert(uid)
+            }
+        }
+        return result
+    }
+
+    private static func allDeviceIDs() -> [AudioDeviceID] {
+        var propertySize: UInt32 = 0
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address, 0, nil, &propertySize
+        ) == noErr else { return [] }
+
+        let count = Int(propertySize) / MemoryLayout<AudioDeviceID>.size
+        guard count > 0 else { return [] }
+        var devices = [AudioDeviceID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address, 0, nil, &propertySize, &devices
+        ) == noErr else { return [] }
+        return devices
+    }
+
+    private static func hasInputStreams(_ deviceID: AudioDeviceID) -> Bool {
+        var propertySize: UInt32 = 0
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreams,
+            mScope: kAudioDevicePropertyScopeInput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyDataSize(
+            deviceID, &address, 0, nil, &propertySize
+        ) == noErr else { return false }
+        return propertySize >= UInt32(MemoryLayout<AudioStreamID>.size)
+    }
+
+    private static func transportType(for deviceID: AudioDeviceID) -> UInt32? {
+        var transport: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyTransportType,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(
+            deviceID, &address, 0, nil, &size, &transport
+        ) == noErr else { return nil }
+        return transport
     }
 
     private static func defaultInputDeviceID() -> AudioDeviceID? {
@@ -738,8 +931,10 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     // MARK: - Diagnostics
 
     private func startDiagnosticsTimer() {
-        diagnosticsTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) {
-            [weak self] _ in
+        diagnosticsTimer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + 1.0, repeating: 1.0)
+        timer.setEventHandler { [weak self] in
             guard let self else { return }
             self.stateLock.lock()
             let active = self.mixActive
@@ -767,5 +962,7 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
                 renders
             ))
         }
+        timer.resume()
+        diagnosticsTimer = timer
     }
 }

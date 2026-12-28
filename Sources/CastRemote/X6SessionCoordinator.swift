@@ -68,7 +68,7 @@ final class X6SessionCoordinator {
     private let setRemoteRouteActive: (Bool) -> Void
     private let triggerTap: () -> Void
     private let now: () -> Date
-    private let separateRemoteMicMode: Bool
+    var separateRemoteMicMode: Bool
     private let triggerDelayAfterRouteSwitch: TimeInterval
 
     private var phase: Phase = .closed

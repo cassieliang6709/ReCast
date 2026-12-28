@@ -1,36 +1,29 @@
-// vRemote for macOS.
+// CastRemote for macOS.
 //
-// 1. Supported remote voice key → matching Option toggle semantics
-// 2. Remote ATVV + Mac microphone → aligned mix → vRemoteDr 2ch → Doubao
-// 3. A physical Mac Option key controls the same remote microphone session
+// 1. Supported remote voice key → matching Option (or configured modifier) toggle semantics
+// 2. Remote ATVV audio (separate mic auto-switching or optional dual mix) → vRemoteDr 2ch → Doubao
+// 3. A physical Mac trigger key controls the same remote microphone session
 //
 // macOS-only. Requires:
-//   * X6-Remote or Chromecast Remote paired in System Settings → Bluetooth
-//   * Accessibility permission (System Settings → Privacy & Security →
-//     Accessibility) for Option observation and Search suppression
+//   * Chromecast Remote or X6-Remote paired in System Settings → Bluetooth
+//   * Accessibility & Input Monitoring permissions (System Settings → Privacy & Security)
 //   * vRemoteDriver.driver installed and visible as vRemoteDr 2ch in
 //     System Settings → Sound → Input/Output
-//   * Doubao IME configured for Option-as-voice-mode trigger
+//   * Doubao IME configured for matching trigger key (default: Right Option)
 //
-// Run:   swift run
-// Quit:  menu bar icon → 退出, or Ctrl+C
+// Quit:  menu bar icon → 退出 CastRemote, or Ctrl+C
 
 import AppKit
 import CoreGraphics
 import Darwin
 import Foundation
+import UniformTypeIdentifiers
 
 // MARK: - Menu bar UI
 
 final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var headerLabel: NSMenuItem!
-    private var launchAtLoginItem: NSMenuItem!
-    private var loggingToggleItem: NSMenuItem!
-    private var logSizeItem: NSMenuItem!
-    private var recordingToggleItem: NSMenuItem!
-    private var recordingSizeItem: NSMenuItem!
-    private var languageItems: [AppLanguage: NSMenuItem] = [:]
 
     private var x6HIDConnected = false
     private var x6BLEConnected = false
@@ -51,7 +44,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         separateRemoteMicMode: AppStorage.separateRemoteMicMode
     )
     private let debugWindow = DebugWindowController()
-    private let updateWindow = UpdateWindowController()
     private let x6BLE = BLEBridge(
         nameHint: "X6-Remote",
         savedUUIDFilename: "x6-uuid.txt",
@@ -70,14 +62,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         AppStorage.prepare()
-        AppAnalytics.configure()
-        // Keep one continuous diagnostic history while X6 is being tuned.
-        // Log.swift rotates at 5 MB; only the explicit menu action clears it.
+        CastRemoteConfigStore.shared.migrateLegacyVRemoterIfNeeded()
+        CastRemoteConfigStore.shared.load()
+        if UserDefaults.standard.object(forKey: "remoteMappingEnabled.chromecast") == nil {
+            RemoteMappingStore.shared.setEnabled(true, for: .chromecast)
+        }
+
+        // Keep one continuous diagnostic history; Log.swift rotates at 5 MB.
         Log.setEnabled(true)
         let appVersion = Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "development"
-        print("[APP] ===== vRemoter \(appVersion) started =====")
+        print("[APP] ===== CastRemote \(appVersion) started =====")
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let statusImage = LogoAsset.image.copy() as? NSImage
@@ -89,6 +85,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let menu = NSMenu()
         menu.delegate = self
+
         let header = NSMenuItem(
             title: L10n.text("状态 · 启动中", "Status · Starting"),
             action: nil,
@@ -98,61 +95,68 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(header)
         headerLabel = header
 
-        let launch = NSMenuItem(
-            title: L10n.text("登录时自动启动", "Launch at login"),
-            action: #selector(toggleLaunchAtLogin),
+        menu.addItem(.separator())
+
+        let open = NSMenuItem(
+            title: L10n.text("打开 CastRemote", "Open CastRemote"),
+            action: #selector(openDebugWindow),
             keyEquivalent: ""
         )
-        launch.target = self
-        menu.addItem(launch)
-        launchAtLoginItem = launch
+        open.target = self
+        menu.addItem(open)
 
-        menu.addItem(.separator())
-        menu.addItem(makeControlMenu())
-        menu.addItem(makeLogMenu())
-        menu.addItem(makeRecordingMenu())
-        menu.addItem(makeLanguageMenu())
-
-        menu.addItem(.separator())
-        let updates = NSMenuItem(
-            title: L10n.text("版本与更新…", "Version & Updates…"),
-            action: #selector(openVersionUpdates),
+        let exportItem = NSMenuItem(
+            title: L10n.text("导出配置…", "Export Config…"),
+            action: #selector(exportConfigAction),
             keyEquivalent: ""
         )
-        updates.target = self
-        menu.addItem(updates)
+        exportItem.target = self
+        menu.addItem(exportItem)
 
-        let donation = NSMenuItem(
-            title: L10n.text("打赏", "Buy me a coffee"),
-            action: #selector(openDonation),
+        let importItem = NSMenuItem(
+            title: L10n.text("导入配置…", "Import Config…"),
+            action: #selector(importConfigAction),
             keyEquivalent: ""
         )
-        donation.target = self
-        menu.addItem(donation)
+        importItem.target = self
+        menu.addItem(importItem)
 
         menu.addItem(.separator())
+
+        let restart = NSMenuItem(
+            title: L10n.text("重新启动", "Restart"),
+            action: #selector(restartApp),
+            keyEquivalent: ""
+        )
+        restart.target = self
+        menu.addItem(restart)
+
         let quit = NSMenuItem(
-            title: L10n.text("退出", "Quit"),
+            title: L10n.text("退出 CastRemote", "Quit CastRemote"),
             action: #selector(quit),
             keyEquivalent: "q"
         )
         quit.target = self
         menu.addItem(quit)
+
         statusItem.menu = menu
-        refreshMenuState()
         wireDebugWindow()
+
+        // Ensure default input device is restored if a previous run exited
+        // while switched to vRemoteDr 2ch, before starting the voice coordinator.
+        AudioPipe.shared.recoverDefaultInputIfStranded()
+        AudioPipe.shared.onMacLevel = { [weak self] db in
+            self?.debugWindow.updateMacLevel(db)
+        }
+        AudioPipe.shared.onRouteChanged = { [weak self] _ in
+            self?.updateStatus()
+        }
 
         // X6 HID observation and ATVV audio are independent connections.
         x6.onConnectionChanged = { [weak self] connected in
             self?.x6HIDConnected = connected
-            AppAnalytics.signal(
-                connected ? "Remote.HID.connected" : "Remote.HID.disconnected"
-            )
             self?.updateStatus()
         }
-        // X6 does not emit a dependable HID edge on its first short press.
-        // HID remains observation/search-suppression only; immediate voice
-        // session control comes from AUDIO_START/AUDIO_STOP below.
         x6.onShortPress = { [weak self] in
             self?.x6Session.remoteHIDShortPress()
         }
@@ -170,9 +174,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         x6BLE.onConnectionChanged = { [weak self] connected in
             self?.x6BLEConnected = connected
-            AppAnalytics.signal(
-                connected ? "Remote.BLE.connected" : "Remote.BLE.disconnected"
-            )
             if !connected {
                 self?.x6RemoteStreaming = false
                 self?.x6Session.remoteDisconnected(.x6)
@@ -182,7 +183,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         x6BLE.onStreamingChanged = { [weak self] streaming, _ in
             self?.x6RemoteStreaming = streaming
-            AppAnalytics.signal(streaming ? "Voice.started" : "Voice.stopped")
             self?.refreshCombinedStreaming()
             self?.updateStatus()
         }
@@ -206,13 +206,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard AudioPipe.shared.isRemoteInputEnabled else { return }
             self?.debugWindow.updateRemoteLevel(db)
         }
+
         chromecastHID.onConnectionChanged = { [weak self] connected in
             self?.chromecastHIDConnected = connected
-            AppAnalytics.signal(
-                connected
-                    ? "Remote.Chromecast.HID.connected"
-                    : "Remote.Chromecast.HID.disconnected"
-            )
             self?.updateStatus()
         }
         chromecastBLE.onPeripheralUUIDChanged = { [weak self] uuid in
@@ -220,11 +216,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         chromecastBLE.onConnectionChanged = { [weak self] connected in
             self?.chromecastBLEConnected = connected
-            AppAnalytics.signal(
-                connected
-                    ? "Remote.Chromecast.BLE.connected"
-                    : "Remote.Chromecast.BLE.disconnected"
-            )
             if !connected {
                 self?.chromecastRemoteStreaming = false
                 self?.x6Session.remoteDisconnected(.chromecast)
@@ -235,11 +226,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         chromecastBLE.onStreamingChanged = { [weak self] streaming, _ in
             self?.chromecastRemoteStreaming = streaming
-            AppAnalytics.signal(
-                streaming
-                    ? "Voice.Chromecast.started"
-                    : "Voice.Chromecast.stopped"
-            )
             self?.refreshCombinedStreaming()
             self?.updateStatus()
         }
@@ -267,6 +253,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard AudioPipe.shared.isRemoteInputEnabled else { return }
             self?.debugWindow.updateRemoteLevel(db)
         }
+
         x6Session.preferredRemoteProvider = { [weak self] in
             self?.preferredVoiceRemote()
         }
@@ -285,9 +272,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ) ?? .unavailable
         }
         x6Session.onStateChanged = { [weak self] status in
-            self?.headerLabel.title = "状态 · \(status)"
+            self?.headerLabel.title = L10n.text("状态 · \(status)", "Status · \(status)")
             self?.updateStatus()
         }
+
+        x6.setRemappingEnabled(RemoteMappingStore.shared.isEnabled(.x6))
+        chromecastHID.setRemappingEnabled(RemoteMappingStore.shared.isEnabled(.chromecast))
+
         x6Session.start()
         x6SearchSuppressor.start()
         x6.start()
@@ -295,193 +286,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         chromecastHID.start()
         chromecastBLE.start()
 
-        // Start the loopback engine eagerly so device binding is verified
-        // before the first BLE audio packet arrives.
-        _ = AudioPipe.shared
-        AudioPipe.shared.onMacLevel = { [weak self] db in
-            self?.debugWindow.updateMacLevel(db)
-        }
-        AudioPipe.shared.onRouteChanged = { [weak self] _ in
-            self?.updateStatus()
-        }
-
         DispatchQueue.main.async { [weak self] in
             self?.debugWindow.show()
-        }
-        if CommandLine.arguments.contains("--purchase-demo") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.debugWindow.showPurchase()
-            }
-        } else if CommandLine.arguments.contains("--update-available-demo") {
-            print("[UPDATE] update-available demo requested")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.updateWindow.showDemoUpdate()
-            }
-        } else if CommandLine.arguments.contains("--update-current-demo") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.updateWindow.showUpToDateDemo()
-            }
-        } else if CommandLine.arguments.contains("--updates-window-demo") {
-            print("[UPDATE] updates-window demo requested")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.updateWindow.show()
-            }
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
-                self?.updateWindow.checkAutomatically()
-            }
         }
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        refreshMenuState()
-    }
-
-    private func makeLogMenu() -> NSMenuItem {
-        let root = NSMenuItem(title: L10n.text("日志", "Logs"), action: nil, keyEquivalent: "")
-        let submenu = NSMenu(title: L10n.text("日志", "Logs"))
-
-        let toggle = NSMenuItem(
-            title: L10n.text("记录日志", "Record logs"),
-            action: #selector(toggleLogging),
-            keyEquivalent: ""
-        )
-        toggle.target = self
-        submenu.addItem(toggle)
-        loggingToggleItem = toggle
-
-        let size = NSMenuItem(title: L10n.text("占用 · 0 字节", "Size · 0 bytes"), action: nil, keyEquivalent: "")
-        size.isEnabled = false
-        submenu.addItem(size)
-        logSizeItem = size
-
-        let refresh = NSMenuItem(
-            title: L10n.text("刷新占用大小", "Refresh size"),
-            action: #selector(refreshStorageSizes),
-            keyEquivalent: ""
-        )
-        refresh.target = self
-        submenu.addItem(refresh)
-
-        let open = NSMenuItem(
-            title: L10n.text("打开日志文件夹", "Open logs folder"),
-            action: #selector(openLogFolder),
-            keyEquivalent: ""
-        )
-        open.target = self
-        submenu.addItem(open)
-
-        let clear = NSMenuItem(
-            title: L10n.text("清空日志", "Clear logs"),
-            action: #selector(clearLog),
-            keyEquivalent: ""
-        )
-        clear.target = self
-        submenu.addItem(clear)
-
-        root.submenu = submenu
-        return root
-    }
-
-    private func makeControlMenu() -> NSMenuItem {
-        let root = NSMenuItem(title: L10n.text("控制台", "Console"), action: nil, keyEquivalent: "")
-        let submenu = NSMenu(title: L10n.text("控制台", "Console"))
-
-        let open = NSMenuItem(
-            title: L10n.text("打开前台控制台", "Open console"),
-            action: #selector(openDebugWindow),
-            keyEquivalent: ""
-        )
-        open.target = self
-        submenu.addItem(open)
-
-        let stop = NSMenuItem(
-            title: L10n.text("关闭麦克风", "Stop microphone"),
-            action: #selector(stopMicrophone),
-            keyEquivalent: ""
-        )
-        stop.target = self
-        submenu.addItem(stop)
-
-        let restart = NSMenuItem(
-            title: L10n.text("重启 App", "Restart app"),
-            action: #selector(restartApp),
-            keyEquivalent: ""
-        )
-        restart.target = self
-        submenu.addItem(restart)
-
-        root.submenu = submenu
-        return root
-    }
-
-    private func makeRecordingMenu() -> NSMenuItem {
-        let root = NSMenuItem(title: L10n.text("调试录音", "Debug recordings"), action: nil, keyEquivalent: "")
-        let submenu = NSMenu(title: L10n.text("调试录音", "Debug recordings"))
-
-        let toggle = NSMenuItem(
-            title: L10n.text("保存 WAV 与原始数据", "Save WAV and raw data"),
-            action: #selector(toggleRecording),
-            keyEquivalent: ""
-        )
-        toggle.target = self
-        submenu.addItem(toggle)
-        recordingToggleItem = toggle
-
-        let size = NSMenuItem(title: L10n.text("占用 · 0 字节", "Size · 0 bytes"), action: nil, keyEquivalent: "")
-        size.isEnabled = false
-        submenu.addItem(size)
-        recordingSizeItem = size
-
-        let refresh = NSMenuItem(
-            title: L10n.text("刷新占用大小", "Refresh size"),
-            action: #selector(refreshStorageSizes),
-            keyEquivalent: ""
-        )
-        refresh.target = self
-        submenu.addItem(refresh)
-
-        let open = NSMenuItem(
-            title: L10n.text("打开录音文件夹", "Open recordings folder"),
-            action: #selector(openRecordingFolder),
-            keyEquivalent: ""
-        )
-        open.target = self
-        submenu.addItem(open)
-
-        let clear = NSMenuItem(
-            title: L10n.text("清空录音文件", "Clear recordings"),
-            action: #selector(clearRecordings),
-            keyEquivalent: ""
-        )
-        clear.target = self
-        submenu.addItem(clear)
-
-        root.submenu = submenu
-        return root
-    }
-
-    private func makeLanguageMenu() -> NSMenuItem {
-        let root = NSMenuItem(
-            title: L10n.text("语言", "Language"),
-            action: nil,
-            keyEquivalent: ""
-        )
-        let submenu = NSMenu(title: L10n.text("语言", "Language"))
-        let options: [(AppLanguage, String, Selector)] = [
-            (.system, L10n.text("跟随系统", "System Default"), #selector(selectSystemLanguage)),
-            (.simplifiedChinese, "简体中文", #selector(selectSimplifiedChinese)),
-            (.english, "English", #selector(selectEnglish))
-        ]
-        for (language, title, selector) in options {
-            let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
-            item.target = self
-            item.state = AppLanguage.selected == language ? .on : .off
-            submenu.addItem(item)
-            languageItems[language] = item
-        }
-        root.submenu = submenu
-        return root
+        updateStatus()
     }
 
     private func updateStatus() {
@@ -503,7 +314,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             statusText = L10n.text("等待遥控器", "Waiting for remote")
         }
-        statusItem.button?.toolTip = "vRemoter · \(statusText)"
+        statusItem.button?.toolTip = "CastRemote · \(statusText)"
         headerLabel.title = L10n.text("状态 · \(statusText)", "Status · \(statusText)")
         debugWindow.update(
             status: statusText,
@@ -554,6 +365,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         debugWindow.onInputTriggerChanged = { [weak self] in
             self?.x6SearchSuppressor.triggerConfigurationDidChange()
+            CastRemoteConfigStore.shared.save()
+        }
+        debugWindow.onSeparateMicModeChanged = { [weak self] enabled in
+            AppStorage.separateRemoteMicMode = enabled
+            AudioPipe.shared.setSeparateRemoteMicMode(enabled)
+            self?.x6Session.separateRemoteMicMode = enabled
+            CastRemoteConfigStore.shared.save()
+            self?.updateStatus()
         }
         debugWindow.onRemoteMappingEnabledChanged = { [weak self] remote, enabled in
             switch remote {
@@ -562,6 +381,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .chromecast:
                 self?.chromecastHID.setRemappingEnabled(enabled)
             }
+            CastRemoteConfigStore.shared.save()
+        }
+        debugWindow.onExportConfig = { [weak self] in
+            self?.exportConfig()
+        }
+        debugWindow.onImportConfig = { [weak self] in
+            self?.importConfig()
         }
     }
 
@@ -569,34 +395,68 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         debugWindow.show()
     }
 
-    @objc private func openDonation() {
-        debugWindow.showDonation()
+    @objc private func exportConfigAction() {
+        exportConfig()
     }
 
-    @objc private func openVersionUpdates() {
-        updateWindow.show()
+    @objc private func importConfigAction() {
+        importConfig()
     }
 
-    @objc private func selectSystemLanguage() {
-        setLanguageAndRestart(.system)
+    private func exportConfig() {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSSavePanel()
+        panel.title = L10n.text("导出 CastRemote 配置", "Export CastRemote Config")
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "CastRemote-config.json"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try CastRemoteConfigStore.shared.export(to: url)
+        } catch {
+            showErrorAlert(
+                title: L10n.text("导出配置失败", "Failed to Export Config"),
+                message: error.localizedDescription
+            )
+        }
     }
 
-    @objc private func selectSimplifiedChinese() {
-        setLanguageAndRestart(.simplifiedChinese)
+    private func importConfig() {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.title = L10n.text("导入 CastRemote 配置", "Import CastRemote Config")
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try CastRemoteConfigStore.shared.importConfig(from: url)
+            x6SearchSuppressor.triggerConfigurationDidChange()
+            AudioPipe.shared.setSeparateRemoteMicMode(AppStorage.separateRemoteMicMode)
+            AudioPipe.shared.setInputEnabled(
+                mac: AppStorage.macInputEnabled,
+                remote: AppStorage.remoteInputEnabled
+            )
+            x6Session.separateRemoteMicMode = AppStorage.separateRemoteMicMode
+            x6.setRemappingEnabled(RemoteMappingStore.shared.isEnabled(.x6))
+            chromecastHID.setRemappingEnabled(RemoteMappingStore.shared.isEnabled(.chromecast))
+            debugWindow.refreshConfigState()
+            updateStatus()
+        } catch {
+            showErrorAlert(
+                title: L10n.text("导入配置失败", "Failed to Import Config"),
+                message: error.localizedDescription
+            )
+        }
     }
 
-    @objc private func selectEnglish() {
-        setLanguageAndRestart(.english)
-    }
-
-    private func setLanguageAndRestart(_ language: AppLanguage) {
-        guard AppLanguage.selected != language else { return }
-        AppLanguage.selected = language
-        restartAppNow()
-    }
-
-    @objc private func stopMicrophone() {
-        stopMicrophoneNow()
+    private func showErrorAlert(title: String, message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: L10n.text("好", "OK"))
+        alert.runModal()
     }
 
     private func stopMicrophoneNow() {
@@ -614,9 +474,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func restartAppNow() {
         stopMicrophoneNow()
         let bundleURL = Bundle.main.bundleURL
-        // `NSWorkspace.openApplication` may reuse the current instance for an
-        // accessory app. Use `/usr/bin/open -n` so macOS creates a genuinely
-        // new process before this one exits.
         let launcher = Process()
         launcher.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         launcher.arguments = ["-n", bundleURL.path]
@@ -676,75 +533,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         chromecastBLE.closeMicrophone(force: true)
     }
 
-    private func refreshMenuState() {
-        launchAtLoginItem?.state = LaunchAtLogin.isEnabled ? .on : .off
-        loggingToggleItem?.state = Log.isEnabled ? .on : .off
-        recordingToggleItem?.state = AppStorage.recordingEnabled ? .on : .off
-        refreshSizeLabels()
-    }
-
-    private func refreshSizeLabels() {
-        logSizeItem?.title = L10n.text("占用", "Size")
-            + " · \(AppStorage.formattedSize(Log.byteSize))"
-        let recordingBytes = AppStorage.byteSize(
-            of: AppStorage.recordingsDirectory
-        )
-        recordingSizeItem?.title = L10n.text("占用", "Size")
-            + " · \(AppStorage.formattedSize(recordingBytes))"
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        do {
-            try LaunchAtLogin.setEnabled(!LaunchAtLogin.isEnabled)
-        } catch {
-            headerLabel.title = L10n.text(
-                "状态 · 登录启动设置失败",
-                "Status · Launch-at-login failed"
-            )
-        }
-        refreshMenuState()
-    }
-
-    @objc private func toggleLogging() {
-        Log.setEnabled(!Log.isEnabled)
-        if Log.isEnabled {
-            print("[APP] 日志已由用户开启")
-        }
-        refreshMenuState()
-    }
-
-    @objc private func toggleRecording() {
-        let enabled = !AppStorage.recordingEnabled
-        AppStorage.recordingEnabled = enabled
-        x6BLE.setRecordingEnabled(enabled)
-        chromecastBLE.setRecordingEnabled(enabled)
-        refreshMenuState()
-    }
-
-    @objc private func refreshStorageSizes() {
-        refreshSizeLabels()
-    }
-
-    @objc private func openLogFolder() {
-        AppStorage.ensureDirectory(AppStorage.logsDirectory)
-        NSWorkspace.shared.open(AppStorage.logsDirectory)
-    }
-
-    @objc private func openRecordingFolder() {
-        AppStorage.ensureDirectory(AppStorage.recordingsDirectory)
-        NSWorkspace.shared.open(AppStorage.recordingsDirectory)
-    }
-
-    @objc private func clearLog() {
-        Log.clear()
-        refreshSizeLabels()
-    }
-
-    @objc private func clearRecordings() {
-        x6BLE.clearRecordings()
-        refreshSizeLabels()
-    }
-
     @objc private func quit() {
         NSApp.terminate(nil)
     }
@@ -757,7 +545,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         x6BLE.stop()
         chromecastBLE.stop()
         AudioPipe.shared.stop()
-        // 切换器会话若还挂着 ⌘ 虚按住状态，退出时收尾。
+        ContinuousScrollSession.shared.cancel()
         AppSwitcherSession.shared.cancel()
     }
 }
@@ -775,7 +563,7 @@ let delegate = AppController()
 app.delegate = delegate
 
 // Convert SIGTERM (including `kill`/`pkill`) into a normal AppKit
-// termination so Option and the CoreAudio IOProc are always released.
+// termination so modifier keys and the CoreAudio IOProc are always released.
 signal(SIGTERM, SIG_IGN)
 let terminationSignal = DispatchSource.makeSignalSource(
     signal: SIGTERM,

@@ -211,44 +211,113 @@ do {
     print("PASS: BTLEServerLogParser & attributor handle all 7 keys, 0x01 Power, -1ms jitter, out-of-order lines, strict UUID filter, and <private>")
 }
 
-// MARK: - InputTriggerKey left-side hardware device flags
+// MARK: - InputTriggerKey left/right hardware device flags (IOLLEvent.h)
 do {
+    // Option both sides
     require(
-        InputTriggerKey.option.primaryKeyCode == 0x3A,
-        "left Option key code must be 0x3A (58)"
+        InputTriggerKey.option.keyCode(side: .right) == 0x3D,
+        "right Option keyCode must be 0x3D (61)"
     )
     require(
-        InputTriggerKey.option.syntheticFlags.rawValue == 0x80020,
-        "left Option syntheticFlags must equal 0x80020 (524320) for Doubao IME"
+        InputTriggerKey.option.hardwareDeviceFlag(side: .right).rawValue == 0x40,
+        "right Option hardwareDeviceFlag must be NX_DEVICERALTKEYMASK (0x40)"
     )
     require(
-        InputTriggerKey.option.syntheticFlags.rawValue == 524_320,
+        InputTriggerKey.option.syntheticFlags(side: .right).rawValue == 0x80040,
+        "right Option syntheticFlags must equal 0x80040 (524352)"
+    )
+    require(
+        InputTriggerKey.option.syntheticFlags(side: .right).rawValue == 524_352,
+        "right Option syntheticFlags decimal value must equal 524352"
+    )
+
+    require(
+        InputTriggerKey.option.keyCode(side: .left) == 0x3A,
+        "left Option keyCode must be 0x3A (58)"
+    )
+    require(
+        InputTriggerKey.option.hardwareDeviceFlag(side: .left).rawValue == 0x20,
+        "left Option hardwareDeviceFlag must be NX_DEVICELALTKEYMASK (0x20)"
+    )
+    require(
+        InputTriggerKey.option.syntheticFlags(side: .left).rawValue == 0x80020,
+        "left Option syntheticFlags must equal 0x80020 (524320)"
+    )
+    require(
+        InputTriggerKey.option.syntheticFlags(side: .left).rawValue == 524_320,
         "left Option syntheticFlags decimal value must equal 524320"
     )
+
+    // Command both sides
     require(
-        InputTriggerKey.command.syntheticFlags.rawValue == (0x100000 | 0x08),
-        "left Command must include NX_DEVICELCMDKEYMASK (0x08)"
+        InputTriggerKey.command.keyCode(side: .left) == 0x37
+            && InputTriggerKey.command.syntheticFlags(side: .left).rawValue == (0x100000 | 0x08),
+        "left Command must use 0x37 and NX_DEVICELCMDKEYMASK (0x08)"
     )
     require(
-        InputTriggerKey.control.syntheticFlags.rawValue == (0x40000 | 0x01),
-        "left Control must include NX_DEVICELCTLKEYMASK (0x01)"
+        InputTriggerKey.command.keyCode(side: .right) == 0x36
+            && InputTriggerKey.command.syntheticFlags(side: .right).rawValue == (0x100000 | 0x10),
+        "right Command must use 0x36 and NX_DEVICERCMDKEYMASK (0x10)"
+    )
+
+    // Control both sides
+    require(
+        InputTriggerKey.control.keyCode(side: .left) == 0x3B
+            && InputTriggerKey.control.syntheticFlags(side: .left).rawValue == (0x40000 | 0x01),
+        "left Control must use 0x3B and NX_DEVICELCTLKEYMASK (0x01)"
     )
     require(
-        InputTriggerKey.shift.syntheticFlags.rawValue == (0x20000 | 0x02),
-        "left Shift must include NX_DEVICELSHIFTKEYMASK (0x02)"
+        InputTriggerKey.control.keyCode(side: .right) == 0x3E
+            && InputTriggerKey.control.syntheticFlags(side: .right).rawValue == (0x40000 | 0x2000),
+        "right Control must use 0x3E and NX_DEVICERCTLKEYMASK (0x2000)"
+    )
+
+    // Shift both sides
+    require(
+        InputTriggerKey.shift.keyCode(side: .left) == 0x38
+            && InputTriggerKey.shift.syntheticFlags(side: .left).rawValue == (0x20000 | 0x02),
+        "left Shift must use 0x38 and NX_DEVICELSHIFTKEYMASK (0x02)"
     )
     require(
-        InputTriggerKey.function.hardwareDeviceFlag.rawValue == 0,
-        "function key must not add a left-side modifier bit"
+        InputTriggerKey.shift.keyCode(side: .right) == 0x3C
+            && InputTriggerKey.shift.syntheticFlags(side: .right).rawValue == (0x20000 | 0x04),
+        "right Shift must use 0x3C and NX_DEVICERSHIFTKEYMASK (0x04)"
     )
-    print("PASS: InputTriggerKey left-side hardware device flags match IOLLEvent.h")
+
+    // Function key
+    require(
+        InputTriggerKey.function.keyCode(side: .left) == 0x3F
+            && InputTriggerKey.function.keyCode(side: .right) == 0x3F
+            && InputTriggerKey.function.hardwareDeviceFlag(side: .left).rawValue == 0
+            && InputTriggerKey.function.hardwareDeviceFlag(side: .right).rawValue == 0,
+        "function key must use 0x3F without side modifier bits"
+    )
+    print("PASS: InputTriggerKey left/right hardware device flags match IOLLEvent.h")
 }
 
-// MARK: - RemoteMappingTarget scrollUp / scrollDown Codable & ContinuousScrollSession
+// MARK: - RemoteMappingTarget lockScreen & openApp1/2/3 & scrollUp/scrollDown
 do {
+    guard let lock = RemoteMappingTarget.lockScreen.keyboard else {
+        require(false, "lockScreen must expose a keyboard shortcut")
+        fatalError()
+    }
+    require(lock.keyCode == 0x0C, "lockScreen keyCode must be Q (0x0C)")
+    let expectedLockFlags: UInt64 = 0x40000 | 0x100000 | 0x09 // Ctrl + Cmd + Left-Ctrl(0x01) + Left-Cmd(0x08)
+    require(
+        lock.flags.rawValue == expectedLockFlags,
+        "lockScreen flags must equal 0x\(String(expectedLockFlags, radix: 16)), got 0x\(String(lock.flags.rawValue, radix: 16))"
+    )
+    print("PASS: RemoteMappingTarget.lockScreen flags match 0x40000 | 0x100000 | 0x09")
+
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
-    for target in [RemoteMappingTarget.scrollUp, RemoteMappingTarget.scrollDown] {
+    for target in [
+        RemoteMappingTarget.openApp1,
+        RemoteMappingTarget.openApp2,
+        RemoteMappingTarget.openApp3,
+        RemoteMappingTarget.scrollUp,
+        RemoteMappingTarget.scrollDown,
+    ] {
         let data = try encoder.encode(target)
         let decoded = try decoder.decode(RemoteMappingTarget.self, from: data)
         require(decoded == target, "Codable round-trip failed for \(target.rawValue)")
@@ -261,8 +330,32 @@ do {
     }
     require(RemoteMappingTarget.scrollUp.rawValue == "scrollUp", "scrollUp rawValue mismatch")
     require(RemoteMappingTarget.scrollDown.rawValue == "scrollDown", "scrollDown rawValue mismatch")
+    print("PASS: openApp1/2/3 & scrollUp/scrollDown Codable round-trips")
 
-    // Verify immediate emission + quick release does not overshoot.
+    // Verify CastRemoteConfig defaultTemplate round-trip & default-config.json cleanliness.
+    let templateData = try encoder.encode(CastRemoteConfig.defaultTemplate)
+    let templateDecoded = try decoder.decode(CastRemoteConfig.self, from: templateData)
+    require(
+        templateDecoded == CastRemoteConfig.defaultTemplate,
+        "CastRemoteConfig.defaultTemplate Codable round-trip mismatch"
+    )
+    let defaultConfigURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        .appendingPathComponent("Config/default-config.json")
+    if FileManager.default.fileExists(atPath: defaultConfigURL.path) {
+        let fileData = try Data(contentsOf: defaultConfigURL)
+        let fileConfig = try decoder.decode(CastRemoteConfig.self, from: fileData)
+        require(
+            fileConfig.chromecastPeripheralUUID == nil,
+            "Config/default-config.json must not hardcode a personal chromecastPeripheralUUID"
+        )
+        require(
+            fileConfig == CastRemoteConfig.defaultTemplate,
+            "Config/default-config.json diverged from CastRemoteConfig.defaultTemplate"
+        )
+    }
+    print("PASS: CastRemoteConfig Codable round-trip & no personal UUID in default-config.json")
+
+    // Verify ContinuousScrollSession immediate emission + quick release does not overshoot.
     var emitted: [Int32] = []
     let queue = DispatchQueue(label: "test.continuous.scroll")
     let session = ContinuousScrollSession(
@@ -320,8 +413,53 @@ do {
     queue.sync {}
     require(!session.isScrolling && emitted == [-48], "cancel must stop scrolling without extra ticks")
 
-    print("PASS: scrollUp/scrollDown Codable & ContinuousScrollSession start/repeat/switch/timeout/cancel")
+    print("PASS: ContinuousScrollSession start/repeat/switch/timeout/cancel")
 } catch {
     FileHandle.standardError.write(Data("FAIL: \(error)\n".utf8))
     exit(1)
+}
+
+// MARK: - AudioPipe.resolveFallbackRestoreTarget
+do {
+    let airPods = "AirPods-UID-123"
+    let builtIn = "BuiltInMicrophoneDevice"
+    let virtual = "vRemoteDr2ch_UID"
+
+    // 1. Saved AirPods still available -> restores AirPods
+    let r1 = AudioPipe.resolveFallbackRestoreTarget(
+        savedUID: airPods,
+        availableUIDs: [airPods, builtIn, virtual],
+        builtInUID: builtIn,
+        virtualDriverUID: virtual
+    )
+    require(r1 == airPods, "expected AirPods restore when available, got \(String(describing: r1))")
+
+    // 2. AirPods disconnected mid-session -> falls back to built-in MacBook mic
+    let r2 = AudioPipe.resolveFallbackRestoreTarget(
+        savedUID: airPods,
+        availableUIDs: [builtIn, virtual],
+        builtInUID: builtIn,
+        virtualDriverUID: virtual
+    )
+    require(r2 == builtIn, "expected built-in fallback when AirPods disconnected, got \(String(describing: r2))")
+
+    // 3. Saved UID was virtual driver -> falls back to built-in mic
+    let r3 = AudioPipe.resolveFallbackRestoreTarget(
+        savedUID: virtual,
+        availableUIDs: [builtIn, virtual],
+        builtInUID: builtIn,
+        virtualDriverUID: virtual
+    )
+    require(r3 == builtIn, "expected built-in fallback when saved UID was virtual driver, got \(String(describing: r3))")
+
+    // 4. Nothing available -> returns nil
+    let r4 = AudioPipe.resolveFallbackRestoreTarget(
+        savedUID: airPods,
+        availableUIDs: [virtual],
+        builtInUID: builtIn,
+        virtualDriverUID: virtual
+    )
+    require(r4 == nil, "expected nil when neither saved nor built-in mic is available, got \(String(describing: r4))")
+
+    print("PASS: AudioPipe.resolveFallbackRestoreTarget covers AirPods, disconnect fallback, virtual guard, and nil")
 }

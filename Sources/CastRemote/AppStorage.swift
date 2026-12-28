@@ -1,47 +1,82 @@
 import Foundation
 
+enum ModifierSide: String, CaseIterable, Identifiable, Codable {
+    case left
+    case right
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .left: L10n.text("左", "Left")
+        case .right: L10n.text("右", "Right")
+        }
+    }
+}
+
+enum UIAppearanceTheme: String, CaseIterable, Identifiable, Codable {
+    case apple
+    case paper
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .apple: L10n.text("极简浅色", "Light")
+        case .paper: L10n.text("暖纸极简", "Paper")
+        }
+    }
+}
+
 enum AppStorage {
     static let loggingEnabledKey = "loggingEnabled"
     static let recordingEnabledKey = "recordingEnabled"
     static let macInputEnabledKey = "macInputEnabled"
     static let remoteInputEnabledKey = "remoteInputEnabled"
     static let inputTriggerKeyKey = "inputTriggerKey"
+    static let optionSideKey = "optionSide"
+    static let uiThemeKey = "uiTheme"
+    static let savedDefaultInputUIDKey = "savedDefaultInputUID"
     static let separateRemoteMicModeKey = "separateRemoteMicMode"
 
     static let logsDirectory: URL = {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/vRemote", isDirectory: true)
+            .appendingPathComponent("Library/Logs/CastRemote", isDirectory: true)
     }()
 
-    static let logFile = logsDirectory.appendingPathComponent("vRemote.log")
+    static let logFile = logsDirectory.appendingPathComponent("CastRemote.log")
 
     static let applicationSupportDirectory: URL = {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/vRemote", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/CastRemote", isDirectory: true)
     }()
 
     static let recordingsDirectory: URL = {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(
-                "Library/Application Support/vRemote/Recordings",
+                "Library/Application Support/CastRemote/Recordings",
                 isDirectory: true
             )
     }()
 
+    static let configFile = applicationSupportDirectory.appendingPathComponent("config.json")
+
     static func prepare() {
         UserDefaults.standard.register(defaults: [
-            loggingEnabledKey: false,
+            loggingEnabledKey: true,
             recordingEnabledKey: false,
             macInputEnabledKey: true,
             remoteInputEnabledKey: true,
             inputTriggerKeyKey: InputTriggerKey.option.rawValue,
+            optionSideKey: ModifierSide.right.rawValue,
+            uiThemeKey: UIAppearanceTheme.apple.rawValue,
             separateRemoteMicModeKey: true,
         ])
         ensureDirectory(logsDirectory)
         ensureDirectory(applicationSupportDirectory)
         ensureDirectory(recordingsDirectory)
 
-        // vRemote has its own storage namespace and never touches V1 data.
+        // CastRemote has its own storage namespace and never mutates legacy data.
     }
 
     static var loggingEnabled: Bool {
@@ -71,6 +106,42 @@ enum AppStorage {
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: inputTriggerKeyKey)
+        }
+    }
+
+    static var optionSide: ModifierSide {
+        get {
+            let raw = UserDefaults.standard.string(forKey: optionSideKey)
+            return ModifierSide(rawValue: raw ?? "") ?? .right
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: optionSideKey)
+        }
+    }
+
+    static var uiTheme: UIAppearanceTheme {
+        get {
+            let raw = UserDefaults.standard.string(forKey: uiThemeKey)
+            return UIAppearanceTheme(rawValue: raw ?? "") ?? .apple
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: uiThemeKey)
+        }
+    }
+
+    static var savedDefaultInputUID: String? {
+        get {
+            guard let raw = UserDefaults.standard.string(forKey: savedDefaultInputUIDKey),
+                  !raw.isEmpty
+            else { return nil }
+            return raw
+        }
+        set {
+            if let newValue, !newValue.isEmpty {
+                UserDefaults.standard.set(newValue, forKey: savedDefaultInputUIDKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: savedDefaultInputUIDKey)
+            }
         }
     }
 

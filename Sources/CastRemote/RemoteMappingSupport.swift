@@ -56,15 +56,15 @@ enum RemoteProfiles {
         .init(id: "06", title: L10n.text("方向右", "Right"), symbol: "arrow.right", defaultTarget: .arrowRight),
         .init(id: "07", title: L10n.text("确认", "Select"), symbol: "circle.inset.filled", defaultTarget: .returnKey),
         .init(id: "0B", title: L10n.text("返回", "Back"), symbol: "chevron.backward", defaultTarget: .escape),
-        .init(id: "0A", title: "Home", symbol: "house", defaultTarget: .showDesktop),
-        .init(id: "0E", title: "YouTube", symbol: "play.rectangle", defaultTarget: .disabled),
+        .init(id: "0A", title: "Home", symbol: "house", defaultTarget: .appSwitcher),
+        .init(id: "0E", title: "YouTube", symbol: "play.rectangle", defaultTarget: .openApp1),
         .init(id: "voice", title: L10n.text("语音", "Voice"), symbol: "mic", defaultTarget: .doubaoVoice, voiceControlled: true),
-        .init(id: "08", title: L10n.text("静音", "Mute"), symbol: "speaker.slash", defaultTarget: .mute),
-        .init(id: "0F", title: "Netflix", symbol: "n.square", defaultTarget: .disabled),
-        .init(id: "01", title: L10n.text("电源", "Power"), symbol: "power", defaultTarget: .disabled),
-        .init(id: "11", title: L10n.text("信源", "Input"), symbol: "rectangle.on.rectangle", defaultTarget: .disabled),
-        .init(id: "0C", title: L10n.text("音量＋", "Volume Up"), symbol: "speaker.plus", defaultTarget: .volumeUp),
-        .init(id: "0D", title: L10n.text("音量－", "Volume Down"), symbol: "speaker.minus", defaultTarget: .volumeDown),
+        .init(id: "08", title: L10n.text("静音", "Mute"), symbol: "speaker.slash", defaultTarget: .deleteBackward),
+        .init(id: "0F", title: "Netflix", symbol: "n.square", defaultTarget: .openApp2),
+        .init(id: "01", title: L10n.text("电源", "Power"), symbol: "power", defaultTarget: .lockScreen),
+        .init(id: "11", title: L10n.text("信源", "Input"), symbol: "rectangle.on.rectangle", defaultTarget: .openApp3),
+        .init(id: "0C", title: L10n.text("音量＋", "Volume Up"), symbol: "speaker.plus", defaultTarget: .scrollUp),
+        .init(id: "0D", title: L10n.text("音量－", "Volume Down"), symbol: "speaker.minus", defaultTarget: .scrollDown),
     ]
 
     static func buttons(for remote: SupportedRemoteID) -> [RemoteButtonDefinition] {
@@ -125,6 +125,9 @@ enum RemoteMappingTarget: String, CaseIterable, Identifiable, Codable, Hashable 
     case lockScreen
     case sleep
     case appSwitcher
+    case openApp1
+    case openApp2
+    case openApp3
     case custom
 
     var id: String { rawValue }
@@ -160,7 +163,24 @@ enum RemoteMappingTarget: String, CaseIterable, Identifiable, Codable, Hashable 
         case .lockScreen: L10n.text("锁屏", "Lock Screen")
         case .sleep: L10n.text("睡眠", "Sleep")
         case .appSwitcher: L10n.text("切换应用", "App Switcher")
+        case .openApp1, .openApp2, .openApp3:
+            Self.quickAppTitle(for: rawValue)
         case .custom: L10n.text("录制任意按键…", "Record a key…")
+        }
+    }
+
+    private static func quickAppTitle(for rawValue: String) -> String {
+        let appName = CastRemoteConfigStore.shared.quickApp(for: rawValue)?.name
+            ?? defaultQuickAppName(for: rawValue)
+        return L10n.text("打开 \(appName)", "Open \(appName)")
+    }
+
+    private static func defaultQuickAppName(for rawValue: String) -> String {
+        switch rawValue {
+        case "openApp1": "Chrome"
+        case "openApp2": "微信"
+        case "openApp3": "Obsidian"
+        default: rawValue
         }
     }
 
@@ -184,9 +204,9 @@ enum RemoteMappingTarget: String, CaseIterable, Identifiable, Codable, Hashable 
         case .commandC: (0x08, [.maskCommand])
         case .commandV: (0x09, [.maskCommand])
         case .commandZ: (0x06, [.maskCommand])
-        case .lockScreen: (0x0C, CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | CGEventFlags.maskCommand.rawValue | 0x12))
+        case .lockScreen: (0x0C, CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | CGEventFlags.maskCommand.rawValue | 0x09))
         // 0x0C = Q 键（⌃⌘Q = 系统锁屏热键）。锁屏热键由 loginwindow 在 IOKit 设备层匹配，
-        // 合成事件需附设备相关修饰位：0x2 = Left-Control，0x10 = Left-Command。
+        // 合成事件需附设备相关修饰位：0x01 = NX_DEVICELCTLKEYMASK，0x08 = NX_DEVICELCMDKEYMASK（合并 0x09）。
         default: nil
         }
     }
@@ -223,6 +243,8 @@ enum RemoteMappingTarget: String, CaseIterable, Identifiable, Codable, Hashable 
             } else {
                 ContinuousScrollSession.shared.end(.down)
             }
+        case .openApp1, .openApp2, .openApp3:
+            if isDown { CastRemoteConfigStore.shared.launchQuickApp(slotID: rawValue) }
         default:
             if let keyboard {
                 let source = CGEventSource(stateID: .hidSystemState)
@@ -508,7 +530,7 @@ final class ContinuousScrollSession {
 
 enum AppSwitcherSupport {
     /// 睡眠：无可靠系统组合键（pmset/IOKit 均需 root），走 System Events。
-    /// 首次触发时 macOS 会弹一次 TCC 授权（vRemote → System Events）。
+    /// 首次触发时 macOS 会弹一次 TCC 授权（CastRemote → System Events）。
     static func requestSystemSleep() {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")

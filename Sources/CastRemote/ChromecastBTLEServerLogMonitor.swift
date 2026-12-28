@@ -25,14 +25,18 @@ enum BTLEServerLogParser {
         "eventMessage BEGINSWITH \"Dispatching GATT notification for device\") " +
         "AND eventMessage CONTAINS \"BTLEServer\"))"
 
-    private static let indicationPattern = try! NSRegularExpression(
-        pattern: #"^Dispatching GATT (?:indication|notification) for device "([0-9A-Fa-f-]{36})" to session "#
+    private static func makeRegex(_ pattern: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: pattern)
+    }
+
+    private static let indicationPattern = makeRegex(
+        #"^Dispatching GATT (?:indication|notification) for device "([0-9A-Fa-f-]{36})" to session "#
     )
-    private static let reportPattern = try! NSRegularExpression(
-        pattern: #"^Updated input report for ID #(\d+): \{length = (\d+), bytes = 0x([0-9a-fA-F]+)\}$"#
+    private static let reportPattern = makeRegex(
+        #"^Updated input report for ID #(\d+): \{length = (\d+), bytes = 0x([0-9a-fA-F]+)\}$"#
     )
-    private static let redactedPattern = try! NSRegularExpression(
-        pattern: #"^Updated input report for ID #(\d+): <private>$"#
+    private static let redactedPattern = makeRegex(
+        #"^Updated input report for ID #(\d+): <private>$"#
     )
 
     private static let formatterLock = NSLock()
@@ -62,17 +66,17 @@ enum BTLEServerLogParser {
 
     static func parse(message: String, timestamp: TimeInterval) -> ParsedLine? {
         let range = NSRange(message.startIndex..., in: message)
-        if let match = indicationPattern.firstMatch(in: message, range: range),
+        if let match = indicationPattern?.firstMatch(in: message, range: range),
            let idRange = Range(match.range(at: 1), in: message),
            let peripheral = UUID(uuidString: String(message[idRange])) {
             return .indication(peripheral: peripheral, timestamp: timestamp)
         }
-        if let match = redactedPattern.firstMatch(in: message, range: range),
+        if let match = redactedPattern?.firstMatch(in: message, range: range),
            let idRange = Range(match.range(at: 1), in: message),
            let reportID = UInt32(message[idRange]) {
             return .redactedReport(reportID: reportID, timestamp: timestamp)
         }
-        guard let match = reportPattern.firstMatch(in: message, range: range),
+        guard let match = reportPattern?.firstMatch(in: message, range: range),
               let idRange = Range(match.range(at: 1), in: message),
               let lengthRange = Range(match.range(at: 2), in: message),
               let bytesRange = Range(match.range(at: 3), in: message),

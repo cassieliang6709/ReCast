@@ -2,7 +2,7 @@ import Foundation
 import Darwin
 
 enum LaunchAtLogin {
-    private static let label = "local.simaqingfeng.vRemote.login"
+    private static let label = "site.liangyue.cast-remote.login"
 
     private static var agentURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
@@ -25,7 +25,7 @@ enum LaunchAtLogin {
         let bundlePath = Bundle.main.bundlePath
         guard bundlePath.hasSuffix(".app") else {
             throw NSError(
-                domain: "vRemote.LaunchAtLogin",
+                domain: "site.liangyue.cast-remote.LaunchAtLogin",
                 code: 1,
                 userInfo: [NSLocalizedDescriptionKey: "无法取得应用路径"]
             )
@@ -55,7 +55,7 @@ enum LaunchAtLogin {
         if result != 0 {
             try? FileManager.default.removeItem(at: agentURL)
             throw NSError(
-                domain: "vRemote.LaunchAtLogin",
+                domain: "site.liangyue.cast-remote.LaunchAtLogin",
                 code: Int(result),
                 userInfo: [NSLocalizedDescriptionKey: "无法注册登录启动项"]
             )

@@ -1,4 +1,6 @@
+"CFBundleDisplayName" = "CastRemote";
+"CFBundleName" = "CastRemote";
 "NSBluetoothAlwaysUsageDescription" = "Connect to a Bluetooth voice remote and receive microphone audio.";
 "NSBluetoothPeripheralUsageDescription" = "Connect to a Bluetooth voice remote and receive microphone audio.";
-"NSInputMonitoringUsageDescription" = "Recognize Bluetooth remote voice buttons and suppress native Search actions during voice input.";
-"NSMicrophoneUsageDescription" = "Use Bluetooth remote and MacBook microphones together for voice input.";
+"NSInputMonitoringUsageDescription" = "Recognize Bluetooth remote buttons and suppress native Search actions during voice input.";
+"NSMicrophoneUsageDescription" = "Use the Bluetooth remote or MacBook microphone for voice input.";

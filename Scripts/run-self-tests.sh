@@ -2,20 +2,21 @@
 set -euo pipefail
 
 SCRIPT_DIR="${0:A:h}"
-# 2026-11-09: 脚本已移入 Scripts/，回退一层到项目根
 SCRIPT_DIR="${SCRIPT_DIR:h}"
-OUTPUT="$SCRIPT_DIR/.build/vremote-self-test"
+OUTPUT="$SCRIPT_DIR/.build/cast-remote-self-test"
 
 mkdir -p "${OUTPUT:h}"
 swiftc \
-  "$SCRIPT_DIR/Sources/vRemote/ATVV/BridgeError.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/ATVV/ADPCMDecoder.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/ATVV/ATVVProtocol.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/AppStorage.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/InputTrigger.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/Localization.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/RemoteMappingSupport.swift" \
-  "$SCRIPT_DIR/Sources/vRemote/ChromecastBTLEServerLogMonitor.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/ATVV/BridgeError.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/ATVV/ADPCMDecoder.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/ATVV/ATVVProtocol.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/AppStorage.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/InputTrigger.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/Localization.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/CastRemoteConfig.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/RemoteMappingSupport.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/ChromecastBTLEServerLogMonitor.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/AudioPipe.swift" \
   "$SCRIPT_DIR/SelfTests/main.swift" \
   -o "$OUTPUT"
 "$OUTPUT"

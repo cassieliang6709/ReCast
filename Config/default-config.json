@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "separateRemoteMicMode": true,
+  "inputTriggerKey": "option",
+  "optionSide": "right",
+  "uiTheme": "apple",
+  "chromecastPeripheralUUID": null,
+  "quickApps": [
+    { "id": "openApp1", "name": "Chrome", "bundleID": "com.google.Chrome" },
+    { "id": "openApp2", "name": "微信", "bundleID": "com.tencent.xinWeChat" },
+    { "id": "openApp3", "name": "Obsidian", "bundleID": "md.obsidian" }
+  ],
+  "mappings": {
+    "chromecast": {
+      "01": "lockScreen",
+      "03": "arrowUp",
+      "04": "arrowDown",
+      "05": "arrowLeft",
+      "06": "arrowRight",
+      "07": "returnKey",
+      "08": "deleteBackward",
+      "0A": "appSwitcher",
+      "0B": "escape",
+      "0C": "scrollUp",
+      "0D": "scrollDown",
+      "0E": "openApp1",
+      "0F": "openApp2",
+      "11": "openApp3"
+    }
+  }
+}
