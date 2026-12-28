@@ -66,7 +66,7 @@ cd ReCast
 ./Scripts/install-app.sh
 ```
 
-在本地基于 BlackHole 2ch 生成虚拟麦克风驱动（遵守 BlackHole GPL v3 协议，本仓库不直接分发二进制驱动）。以下命令在 clone 下来的 `ReCast` 目录里运行。生成脚本只适用于 BlackHole 0.5.0，遇到 0.6.0 及更新版本会报错，Homebrew 现在装的也是新版。如果装过更新的 BlackHole 2ch，请先卸载：
+在本地基于 BlackHole 2ch 生成虚拟麦克风驱动（遵守 BlackHole GPL v3 协议，本仓库不直接分发二进制驱动）。以下命令在 clone 下来的 `ReCast` 目录里运行。生成脚本支持 BlackHole 2ch 0.5.0 和 0.6.0 到 0.7.1，包括 Homebrew 现在装的 0.7.1。已经装了其中一个版本的话，跳过前两条命令。遇到其他版本，脚本会停下来并告诉你该装哪个：
 
 ```bash
 curl -fLO https://existential.audio/downloads/BlackHole2ch.v0.5.0.pkg
@@ -141,4 +141,4 @@ flowchart LR
 
 - **ReCast 应用本体**：[MIT License](LICENSE)。
 - **上游与社区致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）开发，感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）及 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志思路受社区 **kkMic** 讨论启发。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- **虚拟音频驱动协议**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.5.0 生成，仍采用 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。
+- **虚拟音频驱动协议**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 2ch 生成，仍采用 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。

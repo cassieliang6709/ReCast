@@ -13,4 +13,4 @@
 
 ### Virtual Audio Driver License Boundary (GNU GPL v3)
 
-`vRemoteDriver.driver` (installed separately by the user into `/Library/Audio/Plug-Ins/HAL/`, **not** distributed as a binary inside this repository) is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.5.0 via `Driver/build-driver.sh` and remains licensed under **GNU GPL v3**. If you ever redistribute a built driver bundle, you must preserve BlackHole's original GNU GPL v3 license and source/modification notices.
+`vRemoteDriver.driver` (installed separately by the user into `/Library/Audio/Plug-Ins/HAL/`, **not** distributed as a binary inside this repository) is generated locally from the installed [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 2ch (0.5.0 or 0.6.0 through 0.7.1) via `Driver/build-driver.sh` and remains licensed under **GNU GPL v3**. If you ever redistribute a built driver bundle, you must preserve BlackHole's original GNU GPL v3 license and source/modification notices.

@@ -66,7 +66,7 @@ cd ReCast
 ./Scripts/install-app.sh
 ```
 
-Generate the virtual microphone locally from BlackHole 2ch (kept out of this repo to respect BlackHole's GPL v3 license). Run these from the cloned `ReCast` folder. The build script only works with BlackHole 0.5.0; it fails on 0.6.0 and later, including the version Homebrew installs. If you have a newer BlackHole 2ch, uninstall it first.
+Generate the virtual microphone locally from BlackHole 2ch (kept out of this repo to respect BlackHole's GPL v3 license). Run these from the cloned `ReCast` folder. The build script supports BlackHole 2ch 0.5.0 and 0.6.0 through 0.7.1, including the 0.7.1 that Homebrew installs. If you already have one of these, skip the first two commands. On any other version it stops and tells you what to install.
 
 ```bash
 curl -fLO https://existential.audio/downloads/BlackHole2ch.v0.5.0.pkg
@@ -149,4 +149,4 @@ If ReCast got a $1.50–$2 remote out of your drawer and working again:
 
 - **ReCast app**: [MIT License](LICENSE).
 - **Upstream & community**: Adapted from [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter) (MIT), [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao) (MIT), [b0o/ATVVoice](https://github.com/b0o/ATVVoice) (MIT), and the Google Voice over BLE v1.0 specification. The memory-only Bluetooth logging profile approach was inspired by community diagnostic work around **kkMic**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Virtual audio driver license**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.5.0 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.
+- **Virtual audio driver license**: `vRemoteDriver.driver` is generated locally from your installed [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 2ch via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.
