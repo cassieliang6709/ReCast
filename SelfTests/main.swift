@@ -106,11 +106,11 @@ do {
     for (idx, item) in expectedButtons.enumerated() {
         let sec = String(format: "%02d", 10 + idx)
         let indLine = makeNDJSON(
-            timestamp: "2026-12-28 09:18:\(sec).100000+0800",
-            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+            timestamp: "2026-01-01 00:00:\(sec).100000+0000",
+            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
         )
         let repLine = makeNDJSON(
-            timestamp: "2026-12-28 09:18:\(sec).102000+0800",
+            timestamp: "2026-01-01 00:00:\(sec).102000+0000",
             message: "Updated input report for ID #1: {length = \(item.len), bytes = 0x\(item.hex)}"
         )
         guard let parsedInd = BTLEServerLogParser.parse(ndjsonLine: indLine),
@@ -130,11 +130,11 @@ do {
 
         // Release with -1ms timestamp jitter (observed on macOS 26.2).
         let relInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-            timestamp: "2026-12-28 09:18:\(sec).250000+0800",
-            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+            timestamp: "2026-01-01 00:00:\(sec).250000+0000",
+            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
         ))!
         let relRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-            timestamp: "2026-12-28 09:18:\(sec).249000+0800",
+            timestamp: "2026-01-01 00:00:\(sec).249000+0000",
             message: "Updated input report for ID #1: {length = 1, bytes = 0x00}"
         ))!
         _ = attributor.accept(relInd, targetPeripheral: targetUUID)
@@ -148,11 +148,11 @@ do {
 
     // 2. Ignore reports belonging to another peripheral.
     let otherInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:18:30.000000+0800",
-        message: "Dispatching GATT indication for device \"\(otherUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        timestamp: "2026-01-01 00:00:30.000000+0000",
+        message: "Dispatching GATT indication for device \"\(otherUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
     ))!
     let otherRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:18:30.002000+0800",
+        timestamp: "2026-01-01 00:00:30.002000+0000",
         message: "Updated input report for ID #1: {length = 1, bytes = 0x07}"
     ))!
     _ = attributor.accept(otherInd, targetPeripheral: targetUUID)
@@ -163,11 +163,11 @@ do {
 
     // 3. Detect <private> redaction for target peripheral.
     let privInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:18:31.000000+0800",
-        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        timestamp: "2026-01-01 00:00:31.000000+0000",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
     ))!
     let privRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:18:31.001000+0800",
+        timestamp: "2026-01-01 00:00:31.001000+0000",
         message: "Updated input report for ID #1: <private>"
     ))!
     _ = attributor.accept(privInd, targetPeripheral: targetUUID)
@@ -178,12 +178,12 @@ do {
 
     // 4. Out-of-order delivery: BTLEServer report arrives one line BEFORE bluetoothd indication.
     let oooRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:36:43.346000+0800",
+        timestamp: "2026-01-01 00:01:10.346000+0000",
         message: "Updated input report for ID #1: {length = 2, bytes = 0x0a00}"
     ))!
     let oooInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:36:43.345000+0800",
-        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        timestamp: "2026-01-01 00:01:10.345000+0000",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
     ))!
     require(attributor.accept(oooRep, targetPeripheral: targetUUID) == nil, "out-of-order report should wait for indication")
     guard case let .report(matchedOOO) = attributor.accept(oooInd, targetPeripheral: targetUUID) else {
@@ -194,12 +194,12 @@ do {
 
     // Out-of-order release (0x0000 arriving before bluetoothd indication).
     let oooRelRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:36:43.520000+0800",
+        timestamp: "2026-01-01 00:01:10.520000+0000",
         message: "Updated input report for ID #1: {length = 2, bytes = 0x0000}"
     ))!
     let oooRelInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
-        timestamp: "2026-12-28 09:36:43.520000+0800",
-        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        timestamp: "2026-01-01 00:01:10.520000+0000",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-000-1\""
     ))!
     require(attributor.accept(oooRelRep, targetPeripheral: targetUUID) == nil, "out-of-order release should wait")
     guard case let .report(matchedOOORel) = attributor.accept(oooRelInd, targetPeripheral: targetUUID) else {
@@ -208,7 +208,49 @@ do {
     }
     require(matchedOOORel.payload == Data([0x00, 0x00]), "out-of-order release payload mismatch")
 
-    print("PASS: BTLEServerLogParser & attributor handle all 7 keys, 0x01 Power, -1ms jitter, out-of-order lines, strict UUID filter, and <private>")
+    // 5. Bluetooth logging profile plist detection
+    require(
+        BluetoothLoggingProfileStatus.isProfileEnabled(in: [
+            "DEFAULT-OPTIONS": [
+                "Enable-Private-Data": true,
+                "Level": ["Enable": "Debug"],
+            ],
+        ]),
+        "valid com.apple.bluetooth plist should report enabled"
+    )
+    require(
+        !BluetoothLoggingProfileStatus.isProfileEnabled(in: [
+            "DEFAULT-OPTIONS": [
+                "Enable-Private-Data": false,
+                "Level": ["Enable": "Debug"],
+            ],
+        ]),
+        "disabled Enable-Private-Data must report not enabled"
+    )
+    require(
+        !BluetoothLoggingProfileStatus.isProfileEnabled(in: nil),
+        "nil plist must report not enabled"
+    )
+    require(
+        BluetoothLoggingProfileStatus.detect(
+            nativeHIDConnected: true,
+            redactedObserved: true,
+            unredactedObserved: false,
+            plistPath: "/nonexistent/bluetooth.plist"
+        ) == .nativeHID,
+        "native HID takes precedence over redacted status"
+    )
+    require(
+        BluetoothLoggingProfileStatus.detect(
+            nativeHIDConnected: false,
+            redactedObserved: true,
+            unredactedObserved: false,
+            plistPath: "/nonexistent/bluetooth.plist"
+        ) == .redacted,
+        "redacted observation without native HID must report .redacted"
+    )
+
+    print("PASS: BTLEServerLogParser, attributor (7 keys, 0x01 Power, -1ms jitter, out-of-order, UUID filter, <private>) & profile detection")
 }
 
 // MARK: - InputTriggerKey left/right hardware device flags (IOLLEvent.h)
@@ -353,7 +395,68 @@ do {
             "Config/default-config.json diverged from CastRemoteConfig.defaultTemplate"
         )
     }
-    print("PASS: CastRemoteConfig Codable round-trip & no personal UUID in default-config.json")
+    // Verify legacy JSON without optional newer fields decodes cleanly.
+    let legacyJSON = """
+    {
+      "version": 1,
+      "separateRemoteMicMode": true,
+      "inputTriggerKey": "option",
+      "optionSide": "right",
+      "uiTheme": "apple",
+      "chromecastPeripheralUUID": null,
+      "quickApps": [
+        { "id": "openApp1", "name": "Chrome", "bundleID": "com.google.Chrome" }
+      ],
+      "mappings": {
+        "chromecast": { "07": "returnKey" }
+      }
+    }
+    """
+    let legacyDecoded = try decoder.decode(CastRemoteConfig.self, from: Data(legacyJSON.utf8))
+    require(legacyDecoded.invertScrollDirection == false, "legacy JSON should default invertScrollDirection to false")
+    require(legacyDecoded.voiceToolPreset == VoiceToolPreset.doubao.rawValue, "legacy JSON should default voiceToolPreset to doubao")
+    require(legacyDecoded.customVoiceShortcut == nil, "legacy JSON should default customVoiceShortcut to nil")
+
+    // Verify Vibe Coding preset mappings.
+    let vibe = CastRemoteConfig.vibeCodingPreset
+    let vibeCast = vibe.mappings["chromecast"] ?? [:]
+    require(vibe.separateRemoteMicMode == true, "Vibe Coding preset must enable separate remote mic mode")
+    require(vibeCast["07"] == "returnKey", "Vibe Coding OK must be returnKey")
+    require(vibeCast["08"] == "deleteBackward", "Vibe Coding Mute must be deleteBackward")
+    require(vibeCast["0A"] == "appSwitcher", "Vibe Coding Home must be appSwitcher")
+    require(vibeCast["0C"] == "scrollUp" && vibeCast["0D"] == "scrollDown", "Vibe Coding Volume must map to scrollUp/scrollDown")
+    require(vibeCast["01"] == "lockScreen", "Vibe Coding Power must be lockScreen")
+    require(vibeCast["0E"] == "openApp1" && vibeCast["0F"] == "openApp2" && vibeCast["11"] == "openApp3", "Vibe Coding app buttons must map to openApp1/2/3")
+
+    // Verify VoiceToolPreset defaults.
+    require(VoiceToolPreset.doubao.defaultTriggerKey == .option && VoiceToolPreset.doubao.defaultModifierSide == .right, "Doubao preset must default to Right Option")
+    require(VoiceToolPreset.appleDictation.defaultTriggerKey == .function && VoiceToolPreset.appleDictation.usesDoubleTap, "Apple Dictation preset must default to Fn double-tap")
+    require(VoiceToolPreset.typeless.defaultTriggerKey == .function, "Typeless preset must default to Fn")
+    require(VoiceToolPreset.superwhisper.defaultCustomShortcut?.label == "⌥Space", "Superwhisper preset must default to Option+Space")
+
+    // Verify DoubaoShortcutStatus parsing & fallback safety.
+    let rightOptDict: NSDictionary = [
+        "asrLongPressShortcutKeyCode": NSNumber(value: 0x3D),
+        "asrLongPressShortcutKeyDisplay": "RightOption",
+    ]
+    let archivedRightOpt = try NSKeyedArchiver.archivedData(
+        withRootObject: rightOptDict,
+        requiringSecureCoding: false
+    )
+    var wrappedBlob = Data([0x00, 0x11, 0x22, 0x33])
+    wrappedBlob.append(archivedRightOpt)
+    wrappedBlob.append(Data([0x99, 0x88]))
+    guard let parsedDoubao = DoubaoShortcutStatus.parseArchiveData(wrappedBlob) else {
+        require(false, "DoubaoShortcutStatus must parse archived Right Option plist")
+        fatalError()
+    }
+    require(parsedDoubao.keyCode == 0x3D, "parsed Doubao keyCode must be 0x3D")
+    require(parsedDoubao.mappedTrigger()?.key == .option && parsedDoubao.mappedTrigger()?.side == .right, "Doubao 0x3D must map to Right Option")
+    require(parsedDoubao.matches(triggerKey: .option, optionSide: .right), "Doubao 0x3D must match Right Option")
+    require(!parsedDoubao.matches(triggerKey: .option, optionSide: .left), "Doubao 0x3D must not match Left Option")
+    require(DoubaoShortcutStatus.parseArchiveData(Data("corrupt garbage".utf8)) == nil, "corrupt Doubao data must return nil safely")
+    require(DoubaoShortcutStatus.readCurrent(from: URL(fileURLWithPath: "/nonexistent/doubao.bin")) == nil, "missing Doubao file must return nil safely")
+    print("PASS: CastRemoteConfig, Vibe Coding preset, VoiceToolPreset, and Doubao parser fallback")
 
     // Verify ContinuousScrollSession immediate emission + quick release does not overshoot.
     var emitted: [Int32] = []
@@ -365,6 +468,7 @@ do {
         repeatStepPixels: 20,
         maxHoldDuration: 0.20,
         queue: queue,
+        isInverted: { false },
         emitter: { delta in emitted.append(delta) }
     )
 
@@ -413,7 +517,39 @@ do {
     queue.sync {}
     require(!session.isScrolling && emitted == [-48], "cancel must stop scrolling without extra ticks")
 
-    print("PASS: ContinuousScrollSession start/repeat/switch/timeout/cancel")
+    // Verify FW 26.7 165ms pulsed volume rocker defaults and inverted direction toggle.
+    require(ContinuousScrollSession.initialStepPixels == 120, "default initialStepPixels must be 120 for FW 26.7")
+    require(ContinuousScrollSession.repeatDelay == 0.09, "default repeatDelay must be 0.09s for 165ms pulse")
+    require(ContinuousScrollSession.repeatInterval == 0.025, "default repeatInterval must be 0.025s")
+    require(ContinuousScrollSession.repeatStepPixels == 32, "default repeatStepPixels must be 32")
+
+    var pulsedEmitted: [Int32] = []
+    let pulsedSession = ContinuousScrollSession(
+        queue: queue,
+        isInverted: { false },
+        emitter: { delta in pulsedEmitted.append(delta) }
+    )
+    pulsedSession.begin(.up)
+    Thread.sleep(forTimeInterval: 0.16)
+    pulsedSession.end(.up)
+    queue.sync {}
+    require(
+        pulsedEmitted.count >= 2 && pulsedEmitted.first == 120 && pulsedEmitted.dropFirst().allSatisfy { $0 == 32 },
+        "165ms Chromecast volume pulse must emit initial 120px plus 32px repeat ticks, got \(pulsedEmitted)"
+    )
+
+    var invertedEmitted: [Int32] = []
+    let invertedSession = ContinuousScrollSession(
+        queue: queue,
+        isInverted: { true },
+        emitter: { delta in invertedEmitted.append(delta) }
+    )
+    invertedSession.begin(.up)
+    invertedSession.end(.up)
+    queue.sync {}
+    require(invertedEmitted == [-120], "inverted scrollUp must emit -120, got \(invertedEmitted)")
+
+    print("PASS: ContinuousScrollSession start/repeat/switch/timeout/cancel/165ms-pulse/invert")
 } catch {
     FileHandle.standardError.write(Data("FAIL: \(error)\n".utf8))
     exit(1)

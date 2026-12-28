@@ -6,6 +6,8 @@ DEL/
 Driver/build/
 
 *.app
+*.dmg
+*.pkg
 *.driver
 *.dSYM
 *.log

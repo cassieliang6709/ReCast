@@ -2,14 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="${0:A:h}"
-# 2026-11-09: 脚本已移入 Scripts/，回退一层到项目根
 SCRIPT_DIR="${SCRIPT_DIR:h}"
 PLIST="$SCRIPT_DIR/Packaging/Info.plist"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
 PACKAGE_VERSION=$(print -r -- "$VERSION" | sed -E 's/[^0-9.]+/./g; s/\.+/./g; s/^\.//; s/\.$//')
 PAYLOAD_ROOT="$SCRIPT_DIR/dist/pkg-root"
-UNSIGNED_PKG="$SCRIPT_DIR/dist/vRemoter-$VERSION-unsigned.pkg"
-FINAL_PKG="$SCRIPT_DIR/dist/vRemoter-$VERSION.pkg"
+UNSIGNED_PKG="$SCRIPT_DIR/dist/CastRemote-$VERSION-unsigned.pkg"
+FINAL_PKG="$SCRIPT_DIR/dist/CastRemote-$VERSION.pkg"
 
 "$SCRIPT_DIR/Scripts/package-app.sh"
 "$SCRIPT_DIR/Driver/build-driver.sh"
@@ -18,14 +17,13 @@ rm -rf "$PAYLOAD_ROOT" "$UNSIGNED_PKG" "$FINAL_PKG"
 mkdir -p "$PAYLOAD_ROOT/Applications"
 mkdir -p "$PAYLOAD_ROOT/Library/Audio/Plug-Ins/HAL"
 
-ditto "$SCRIPT_DIR/dist/build/vRemote.app" "$PAYLOAD_ROOT/Applications/vRemote.app"
+ditto "$SCRIPT_DIR/dist/build/CastRemote.app" "$PAYLOAD_ROOT/Applications/CastRemote.app"
 ditto "$SCRIPT_DIR/Driver/build/vRemoteDriver.driver" \
   "$PAYLOAD_ROOT/Library/Audio/Plug-Ins/HAL/vRemoteDriver.driver"
 
 pkgbuild \
   --root "$PAYLOAD_ROOT" \
-  --scripts "$SCRIPT_DIR/Packaging/pkg-scripts" \
-  --identifier "local.simaqingfeng.vRemoter.pkg" \
+  --identifier "site.liangyue.cast-remote.pkg" \
   --version "$PACKAGE_VERSION" \
   "$UNSIGNED_PKG"
 

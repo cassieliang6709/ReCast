@@ -56,6 +56,10 @@ if [[ -f "$SCRIPT_DIR/Config/default-config.json" ]]; then
   cp "$SCRIPT_DIR/Config/default-config.json" \
     "$CONTENTS/Resources/default-config.json"
 fi
+if [[ -f "$SCRIPT_DIR/Profiles/CastRemote-Bluetooth-Logging.mobileconfig" ]]; then
+  cp "$SCRIPT_DIR/Profiles/CastRemote-Bluetooth-Logging.mobileconfig" \
+    "$CONTENTS/Resources/CastRemote-Bluetooth-Logging.mobileconfig"
+fi
 
 chmod 755 "$CONTENTS/MacOS/CastRemote"
 chmod -R u+w "$APP"
