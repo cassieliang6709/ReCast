@@ -2,9 +2,9 @@
 
 # ReCast
 
-**把 ¥10–15 块钱的 Chromecast 电视遥控器，变成 Mac 躺平写代码手柄。**
+**把 ¥10–15 的 Chromecast 电视遥控器，变成 Mac 躺平写代码手柄。**
 
-按住说话出字、OK 回车发送、侧键丝滑滚代码、一键切 App —— 连全网劝退的 `26.7` 固件也能零花钱救活。
+按住说话转文字、OK 回车发送、侧键连续滚长代码、一键切 App，在 macOS 上按键失灵的 `26.7` 固件也能免费救活。
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
@@ -32,23 +32,23 @@
 
 ## 为什么值得装一个
 
-1. 窝在椅子上就能用语音写代码。按住麦克风键说话，点中间 OK 直接回车发给 AI，说错了按静音键删掉，看长代码按住侧面音量键顺滑滚动。
-2. 平时绝不抢你的 AirPods 和 MacBook 麦克风。闲着的时候完全不碰系统音频输入，只有按遥控器说话的那几秒才切过去，松手立刻还回来。
-3. 零花钱救活全网劝退的 ¥10–15 `26.7` 遥控器。不用买付费第三方驱动，也不用折腾系统降级，合盖休眠醒来还会自动重连。
-4. 单个 App 开箱即用，零联网、零统计。Chrome、微信、Obsidian、Codex 在界面里直接选，不用另装任何热键脚本；豆包输入法、macOS 系统听写、Typeless、Superwhisper 都配好了预设，同时也兼容 X6 遥控器。
+1. 窝在椅子上就能语音写代码。按住麦克风键说话，按 OK 直接回车发给 AI，说错了按静音键删掉，看长代码按住侧面音量键连续滚动。
+2. 平时不抢 AirPods 和 MacBook 麦克风。空闲时不碰系统音频输入，只在按住遥控器说话的几秒切过去，松手立刻切回。
+3. 免费救活在 macOS 26.2 上按键失灵的 ¥10–15 `FW 26.7` 遥控器。不用买付费驱动，也不用降级系统，合盖休眠醒来自动重连。
+4. 单个 App 开箱即用，不联网、无统计。在界面里就能把快捷键绑到任意 macOS 应用（Codex、VS Code、Terminal、Chrome、微信、Obsidian），不用另装热键脚本；内置豆包输入法、macOS 系统听写、Typeless、Superwhisper 预设，也支持自定义快捷键和 X6 遥控器。
 
 ## 3 步用起来
 
-1. **下载拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases) 下载 `CastRemote-1.0.0.dmg`，把应用拖进「应用程序」打开。
-2. **点一下预设并授予权限。** 在「遥控器」页点 **Vibe Coding 预设**，按提示勾上蓝牙、辅助功能和输入监控权限。如果你手里是 `26.7` 固件且按键没反应，切到「语音与系统」点一下 **安装描述文件** 即可打开纯内存蓝牙开关。
-3. **拿起遥控器开说。** 按住语音键说句话，按 OK 发送，按住侧面音量键滚一下页面试试。
+1. **下载并拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases) 下载 `CastRemote-1.0.0.dmg`，把应用拖进「应用程序」打开。
+2. **套用预设并授予权限。** 在「遥控器」页点 **Vibe Coding 预设**，按提示勾上蓝牙、辅助功能和输入监控权限，再选好你的语音工具。如果 `26.7` 固件在 macOS 26.2 上按键没反应，切到「语音与系统」点 **安装描述文件**，启用纯内存蓝牙日志即可恢复按键。
+3. **拿起遥控器开说。** 按住语音键说话，按 OK 发送，按住侧面音量键滚一下页面试试。
 
-> **第一次打开会被系统拦下：** v1.0.0 的 DMG 用的是 ad-hoc 签名，没有经过 Apple 公证。先双击打开一次，再到「系统设置 → 隐私与安全性」点 **仍要打开** 即可，也可以按下面的开发者指南自己编译。
+> **第一次打开会被系统拦下：** v1.0.0 的 DMG 用的是临时自签名（ad-hoc），没有经过 Apple 公证。先双击打开一次，再到「系统设置 → 隐私与安全性」点 **仍要打开**，也可以按下面的开发者指南自己编译。
 
 > 遥控器语音需要本机有一个虚拟麦克风（`vRemoteDr 2ch`）。如果之前没装过，展开下面用两行命令基于 BlackHole 2ch 本地生成即可。
 
 <details>
-<summary>从源码编译 / 本地构建虚拟麦克风驱动（开发者指南）</summary>
+<summary>从源码编译 / 本地构建虚拟麦克风驱动 / 运行自检（开发者指南）</summary>
 
 环境要求：macOS 12.0+（已在 Apple Silicon macOS 26.2 实机验证）和 Xcode Command Line Tools（`xcode-select --install`）。
 
@@ -82,23 +82,21 @@ swift build --disable-sandbox
 
 </details>
 
-## 一只 ¥10–15 的「废品」遥控器，是怎么被零花钱救活的？
+## 怎么免费救活 ¥10–15 的 `FW 26.7` 遥控器
 
-做 ReCast 的起因很小：给 Codex 发两句话的提示词，我也得从椅背上坐起来打字。于是我花十来块钱买了只二手 Chromecast 遥控器（`G9N9N`），结果到手正是按键没反应的那一批。
-
-在二手平台花十几块钱买 Google TV 遥控器，大概率会撞上全网劝退的 `A0 / FW 26.7-GLOBAL` 批次。连上 macOS 26.2 后，语音麦能通，但所有按键一片死寂。我们顺着系统日志一路破案，挖出了 4 个有意思的小真相：
+做 ReCast 的起因很简单：给 Codex 发两句话，也得从椅背上坐起来打字。我花十来块钱买了只二手 Chromecast 遥控器（`G9N9N`），到手正好是 `A0 / FW 26.7-GLOBAL` 批次。连上 macOS 26.2 后，麦克风能收音，但所有按键都没有反应。翻了实时蓝牙日志后，发现问题出在 4 个地方：
 
 <p align="center">
   <img src="./Resources/readme-mechanism-zh.png" width="640" alt="两张原理图。上：macOS 26.2 丢弃遥控器的按键短包，ReCast 从纯内存蓝牙日志里捞回。下：音量键按下 165ms、松开 135ms 循环，90ms 起步能触发连滚，180ms 永远来不及">
 </p>
 
-1. **按键在 1 毫秒内已经到了，只是系统给它打了码。** macOS 26.2 和 `26.7` 固件卡在加密死锁里，又把遥控器发来的 1 字节短包直接扔掉，普通 App 什么都收不到。但往底层翻一层蓝牙实时日志，就会发现每次按键都在 0–1 毫秒内送达了，只是默认被遮成了 `<private>`。于是我们内置了一份 59 行、只针对蓝牙且绝不写硬盘的纯内存开关（不用时可随时移除），揭开遮罩后再用 150 毫秒窗口把偶尔倒序的两行日志配对，零花钱找回全部按键（一旦原生通道恢复，它会自动退让，不会连按两次）。
-2. **长按音量键为什么滚不动？因为遥控器每 0.3 秒偷偷松手一次。** 逐毫秒抓时间戳才发现，长按 `26.7` 侧键时硬件根本没一直按住，而是循环发「按 165 毫秒 + 松 135 毫秒」的脉冲。常见 180 毫秒的连发延迟永远赶在触发前就被打断了。我们把首步滚动调到 120 像素、连滚起步压到 90 毫秒，并把滚轮坐标直接绑在当前鼠标位置，侧键立刻变成顺滑滚轮。
-3. **语音键为什么唤不醒豆包？因为豆包会认左手还是右手。** 发送普通 Option 键时豆包毫无反应。翻苹果 IOKit 定义才确认，豆包严格校验按下的是左手 Option 还是右手 Option 的硬件标记位。补全左右手硬件位后，顺手做了本地只读检测，点一下按钮就能和豆包当前热键自动保持一致。
-4. **电源键为什么神秘消失？因为它刚好撞上了编号 `0x01`。** 原生蓝牙数据包开头经常带一个编号字节 `0x01`，常规代码会顺手把首字节切掉。巧的是 `26.7` 电源键本身的数据刚好也是 `0x01`，在纯数据日志通道里直接被一刀切没了。把两条解析通道拆开后，一键锁屏马上回来。
+1. **按键在 1 毫秒内已经到了，只是系统给它打了码。** macOS 26.2 和 `26.7` 固件卡在加密死锁里，又把遥控器发来的 1 字节短包直接扔掉，普通 App 什么都收不到。但往底层看一眼蓝牙实时日志，每次按键都在 0–1 毫秒内送达了，只是默认被遮成了 `<private>`。ReCast 内置了一份 59 行的蓝牙日志描述文件，只在内存生效、不写硬盘，不用时可随时移除。揭开遮罩后，再用 150 毫秒窗口把偶尔倒序的两行日志配对，免费找回全部按键。原生 HID 通道一旦恢复，日志监听会自动退让，不会连按两次。
+2. **长按音量键滚不动，因为遥控器每 0.3 秒松手一次。** 逐毫秒看时间戳才发现，长按 `26.7` 侧键时硬件并没有一直按住，而是循环发「按 165 毫秒 + 松 135 毫秒」的脉冲，常见 180 毫秒的连发延迟永远赶在触发前被打断。把首步滚动调到 120 像素、连滚起步压到 90 毫秒，再把滚轮坐标绑在当前鼠标位置，侧键就能连续滚长代码了。
+3. **语音键唤不醒豆包，因为豆包区分左右 Option 键。** 发普通 Option 键时它没有反应，查苹果 IOKit 定义才确认，输入法会校验左手还是右手 Option 的硬件标记位。补全左右手硬件位后，还加了本地只读检测，点一下就能和当前热键保持一致。
+4. **电源键失灵，因为它的键值刚好是 `0x01`。** 原生蓝牙 HID 回调开头经常带一个报告编号字节 `0x01`，常规解析会顺手切掉首字节。巧的是 `26.7` 电源键本身的数据也是 `0x01`，蓝牙日志里编号头和数据本来就是分开的，再切一次就把电源键误删了。把两条解析路径分开后，一键锁屏就恢复了。
 
 <details>
-<summary>查看底层技术细节、字节对照与架构图（给硬核开发者）</summary>
+<summary>底层架构图、字节对照与源码位置</summary>
 
 ```mermaid
 flowchart LR
@@ -128,9 +126,9 @@ flowchart LR
 
 ## 永久免费开源与支持
 
-代码与安装包**永久基于 MIT 协议免费开源**，不收订阅费、不插广告、不连网。
+源码与 macOS 安装包采用 **MIT 协议**，无订阅、无广告、不联网。
 
-如果它救活了你抽屉里吃灰的遥控器，欢迎点亮右上角 **Star**，遇到其他固件或系统问题直接提 [Issue](https://github.com/cassieliang6709/ReCast/issues) 反馈，也可以微信扫码请我喝杯咖啡：
+如果它救活了你抽屉里吃灰的遥控器，欢迎给仓库点个 **Star**；遇到其他固件、语音工具或系统问题，可以直接提 [Issue](https://github.com/cassieliang6709/ReCast/issues) 反馈，也可以微信扫码请我喝杯咖啡：
 
 <p align="center">
   <img src="./Resources/wechat-reward.jpg" alt="微信赞赏码 · 请我喝杯咖啡" width="220" />
@@ -139,5 +137,5 @@ flowchart LR
 ## 致谢与协议
 
 - **ReCast 应用本体**：[MIT License](LICENSE)。
-- **上游与社区致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）演进，感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）及 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志思路受社区 **kkMic** 讨论启发。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- **虚拟音频驱动边界**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 生成，继续遵循 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。
+- **上游与社区致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）开发，感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）及 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志思路受社区 **kkMic** 讨论启发。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **虚拟音频驱动协议**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 生成，仍采用 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。

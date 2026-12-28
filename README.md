@@ -4,7 +4,7 @@
 
 **Turn a $1.50–$2 Chromecast TV remote into a couch-mode Mac coding controller.**
 
-Press to dictate, tap OK to send, hold the side rocker to scroll long code, switch apps in one tap — even on the "dead" `26.7` firmware, rescued for $0.
+Hold to dictate, tap OK to send, hold the side volume keys to scroll long code, and switch apps in one tap — works for $0 even on `26.7` firmware remotes whose buttons stop responding on macOS.
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
@@ -32,16 +32,16 @@ Save as Resources/demo.gif and place above the keymap image.
 
 ## Why People Use ReCast
 
-1. Lean back and code by voice. Hold the mic button to speak, tap OK to send the prompt, tap Mute to delete mistakes, and hold the side volume rocker to scroll through long files.
-2. Your AirPods and MacBook mic stay untouched when idle. ReCast switches macOS input to the remote only for the seconds you talk, then restores your previous mic automatically.
-3. Rescues the $1.50–$2 `FW 26.7` Chromecast remote that macOS 26.2 leaves dead — with zero paid drivers, zero OS downgrade, and automatic wake-from-sleep reconnect.
-4. One standalone app, zero network calls. Pick any macOS `.app` (Codex, VS Code, Terminal, Chrome, WeChat, Obsidian) right inside the UI, with built-in presets for Apple Dictation, Doubao IME, Typeless, Superwhisper, and custom shortcuts. Also supports X6-Remote.
+1. Lean back and code by voice. Hold the mic button to speak, tap OK to send, tap Mute to delete mistakes, and hold the side volume keys to scroll long files.
+2. Your AirPods and MacBook mic stay untouched when idle. ReCast switches macOS input to the remote only while you speak, then restores your previous mic automatically.
+3. Rescues the $1.50–$2 `FW 26.7` Chromecast remote that macOS 26.2 leaves unresponsive. No paid drivers or OS downgrade required, and it reconnects automatically after sleep.
+4. One standalone app, no telemetry or network calls. Bind quick-launch keys to any macOS `.app` (Codex, VS Code, Terminal, Chrome, WeChat, Obsidian) directly in the UI without extra hotkey scripts. It ships with presets for Apple Dictation, Doubao IME, Typeless, Superwhisper, and custom shortcuts, and also works with X6-Remote.
 
 ## Get Started in 3 Steps
 
-1. **Download and drag to Applications.** Grab `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it.
-2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to unlock the memory-only Bluetooth switch.
-3. **Pick up the remote and talk.** Press the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
+1. **Download and drag to Applications.** Download `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it.
+2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to enable memory-only Bluetooth logging.
+3. **Pick up the remote and talk.** Hold the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
 
 > **First launch:** the v1.0.0 DMG is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or build it yourself with the developer guide below.
 
@@ -82,20 +82,18 @@ swift build --disable-sandbox
 
 </details>
 
-## How We Rescued the "Hopeless" $1.50–$2 `FW 26.7` Remote for $0
+## How I Rescued the $1.50–$2 `FW 26.7` Remote for $0
 
-I built ReCast because I kept leaning forward just to type two-sentence prompts into Codex. So I bought a second-hand Chromecast remote (`G9N9N`) for about $1.50, and it turned out to be the "dead" one.
-
-Buy a cheap second-hand Chromecast with Google TV remote and there is a good chance you land on the `A0 / FW 26.7-GLOBAL` revision. On macOS 26.2, voice audio connects over Bluetooth, while every single button appears dead. Digging through live Bluetooth logs turned up four small, concrete surprises:
+I built ReCast because I kept leaning forward just to type two-sentence prompts into Codex. I bought a second-hand Chromecast with Google TV remote (`G9N9N`) for about $1.50 and landed on the `A0 / FW 26.7-GLOBAL` revision. On macOS 26.2, voice audio connects over Bluetooth, but none of the buttons respond. Reading the live Bluetooth logs showed four causes:
 
 <p align="center">
   <img src="./Resources/readme-mechanism.png" width="100%" alt="Two diagrams. Left: macOS 26.2 drops the remote's 1-byte key report while ReCast recovers it from memory-only Bluetooth logs. Right: the volume key pulses 165ms down and 135ms up, so a 90ms repeat delay fires and a 180ms delay never does">
 </p>
 
-1. **The keys were already arriving in 1 millisecond — macOS just masked them.** macOS 26.2 refuses to create a standard HID device over an unencrypted link and drops the remote's 1-byte button packets before apps can see them. Looking one layer lower in macOS Bluetooth logs showed every keypress already arriving live, only redacted as `<private>`. Shipping a 59-line memory-only Bluetooth profile (zero disk logging, removable in one click) reveals those bytes in real time; a 150ms two-way buffer pairs lines that arrive out of order so presses never drop or stick, and automatically steps aside if native HID ever attaches.
-2. **Holding the side volume key refused to scroll because the remote secretly lets go every 0.3 seconds.** Millisecond timestamps showed `FW 26.7` does not hold the volume button down continuously — it fires repeating 165ms press / 135ms release pulses. Normal 180ms repeat delays never fired before the pulse ended. Tuning the first scroll step to 120 px, lowering repeat delay to 90ms, and pinning scroll events to the live cursor coordinates turned the side rocker into a smooth code scroller.
-3. **Voice dictation ignored synthetic Option presses because some apps check left hand vs right hand.** Doubao IME inspects the macOS hardware modifier flag that distinguishes Left Option from Right Option, so a generic Option event did nothing. Emitting exact left/right hardware flags — plus adding a read-only shortcut detector with one-click alignment — fixed it immediately.
-4. **The Power button vanished because its key code happened to be `0x01`.** Standard HID callbacks prepend a report ID byte (`0x01`), so parsers routinely strip a leading `0x01`. Bluetooth logs already separate the report ID from the payload, which meant stripping `0x01` silently deleted the Power button itself. Splitting the two parsing paths brought one-tap Lock Screen back.
+1. **The keys were already arriving in 1 millisecond — macOS just masked them.** macOS 26.2 refuses to create a standard HID input device over an unencrypted link and drops the remote's 1-byte button packets before apps can see them. Looking one layer lower in macOS Bluetooth logs showed every keypress arriving live, only redacted as `<private>`. A 59-line memory-only Bluetooth profile (no disk logging, removable in one click) reveals those bytes in real time. A 150ms two-way buffer pairs out-of-order log lines so presses never drop or stick, and the log monitor steps aside automatically if native HID ever attaches.
+2. **Holding the side volume key did not scroll because the remote releases every 0.3 seconds.** Millisecond timestamps showed `FW 26.7` does not hold the volume button down continuously — it fires repeating 165ms press / 135ms release pulses. Standard 180ms repeat delays never fired before the pulse ended. Tuning the first scroll step to 120 px, lowering repeat delay to 90ms, and pinning scroll events to the live cursor coordinates turned the side volume keys into a continuous code scroller.
+3. **Voice dictation ignored synthetic Option presses because some apps check left vs right.** Doubao IME inspects the macOS hardware modifier flag that distinguishes Left Option from Right Option, so a generic Option event did nothing. Emitting the exact left/right hardware flags fixed it, and a read-only shortcut detector lets you match Doubao's current hotkey in one click.
+4. **The Power button vanished because its key code happened to be `0x01`.** Standard HID callbacks prepend a report ID byte (`0x01`), so parsers routinely strip a leading `0x01`. Bluetooth logs already separate the report ID from the payload, so stripping `0x01` silently deleted the Power button. Splitting the two parsing paths brought one-tap Lock Screen back.
 
 <details>
 <summary>Under the hood: architecture diagram, byte specs, and source map</summary>
@@ -128,12 +126,12 @@ flowchart LR
 
 ## Free Forever & Support
 
-ReCast's source code and macOS releases are **free and open-source under the MIT License** — no subscriptions, no lock-in, no telemetry.
+ReCast's source code and macOS releases are free under the **MIT License**, with no subscriptions, ads, or telemetry.
 
-If ReCast rescued a $1.50–$2 remote from your drawer and made couch coding fun:
+If ReCast got a $1.50–$2 remote out of your drawer and working again:
 
-- **Star this repository** so more people stuck with `FW 26.7` remotes can find it.
-- **Open an issue** if you run into another firmware revision, voice app, or macOS quirk.
+- **Star this repository** so others stuck on `FW 26.7` remotes can find it.
+- **Open an issue** if you hit another firmware revision, voice app, or macOS quirk.
 
 <details>
 <summary>Buy Me a Coffee (WeChat Pay / 微信赞赏)</summary>
@@ -147,5 +145,5 @@ If ReCast rescued a $1.50–$2 remote from your drawer and made couch coding fun
 ## Acknowledgements & License
 
 - **ReCast app**: [MIT License](LICENSE).
-- **Standing on great open-source work**: Adapted from [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter) (MIT), [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao) (MIT), [b0o/ATVVoice](https://github.com/b0o/ATVVoice) (MIT), and the Google Voice over BLE v1.0 specification. The memory-only Bluetooth logging profile approach was inspired by community diagnostic work around **kkMic**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Virtual audio driver boundary**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.
+- **Upstream & community**: Adapted from [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter) (MIT), [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao) (MIT), [b0o/ATVVoice](https://github.com/b0o/ATVVoice) (MIT), and the Google Voice over BLE v1.0 specification. The memory-only Bluetooth logging profile approach was inspired by community diagnostic work around **kkMic**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Virtual audio driver license**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.
