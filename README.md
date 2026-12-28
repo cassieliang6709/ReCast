@@ -15,6 +15,10 @@ Press to dictate, tap OK to send, hold the side rocker to scroll long code, swit
 </div>
 
 <p align="center">
+  <img src="./Resources/readme-cover.png" width="100%" alt="ReCast cover: a white Chromecast voice remote next to an illustrated Mac desktop, where a prompt dictated through the remote appears in Codex">
+</p>
+
+<p align="center">
   <img src="./Resources/remote-keymap.svg" width="100%" alt="ReCast Vibe Coding keymap showing Chromecast Voice Remote buttons mapped to voice input, Enter, Backspace, App Switcher, smooth continuous scroll, quick app launchers, and Lock Screen">
 </p>
 
@@ -83,6 +87,10 @@ swift build --disable-sandbox
 I built ReCast because I kept leaning forward just to type two-sentence prompts into Codex. So I bought a second-hand Chromecast remote (`G9N9N`) for about $1.50, and it turned out to be the "dead" one.
 
 Buy a cheap second-hand Chromecast with Google TV remote and there is a good chance you land on the `A0 / FW 26.7-GLOBAL` revision. On macOS 26.2, voice audio connects over Bluetooth, while every single button appears dead. Digging through live Bluetooth logs turned up four small, concrete surprises:
+
+<p align="center">
+  <img src="./Resources/readme-mechanism.png" width="100%" alt="Two diagrams. Left: macOS 26.2 drops the remote's 1-byte key report while ReCast recovers it from memory-only Bluetooth logs. Right: the volume key pulses 165ms down and 135ms up, so a 90ms repeat delay fires and a 180ms delay never does">
+</p>
 
 1. **The keys were already arriving in 1 millisecond — macOS just masked them.** macOS 26.2 refuses to create a standard HID device over an unencrypted link and drops the remote's 1-byte button packets before apps can see them. Looking one layer lower in macOS Bluetooth logs showed every keypress already arriving live, only redacted as `<private>`. Shipping a 59-line memory-only Bluetooth profile (zero disk logging, removable in one click) reveals those bytes in real time; a 150ms two-way buffer pairs lines that arrive out of order so presses never drop or stick, and automatically steps aside if native HID ever attaches.
 2. **Holding the side volume key refused to scroll because the remote secretly lets go every 0.3 seconds.** Millisecond timestamps showed `FW 26.7` does not hold the volume button down continuously — it fires repeating 165ms press / 135ms release pulses. Normal 180ms repeat delays never fired before the pulse ended. Tuning the first scroll step to 120 px, lowering repeat delay to 90ms, and pinning scroll events to the live cursor coordinates turned the side rocker into a smooth code scroller.
