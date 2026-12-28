@@ -1,6 +1,5 @@
 import AppKit
 import ApplicationServices
-import AVFoundation
 import CoreBluetooth
 import CoreGraphics
 import Foundation
@@ -119,7 +118,7 @@ final class ConsoleViewModel: ObservableObject {
     @Published var macLevelDB: Double = -120.0
     @Published var remoteLevelDB: Double = -120.0
 
-    @Published var microphoneGranted = false
+    @Published private(set) var microphoneAccess: MicrophoneAccess = .notDetermined
     @Published var accessibilityGranted = false
     @Published var inputMonitoringGranted = false
     @Published var bluetoothGranted = false
@@ -151,6 +150,14 @@ final class ConsoleViewModel: ObservableObject {
     var onExportConfig: (() -> Void)?
     var onImportConfig: (() -> Void)?
     var onThemeChanged: ((UIAppearanceTheme) -> Void)?
+
+    private let microphonePermission: MicrophonePermission
+
+    init(microphonePermission: MicrophonePermission = .shared) {
+        self.microphonePermission = microphonePermission
+    }
+
+    var microphoneGranted: Bool { microphoneAccess == .granted }
 
     var palette: CastPalette {
         .forTheme(uiTheme)
@@ -368,7 +375,7 @@ final class ConsoleViewModel: ObservableObject {
     }
 
     func refreshPermissions() {
-        microphoneGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        microphoneAccess = microphonePermission.access
         accessibilityGranted = AXIsProcessTrusted()
         inputMonitoringGranted = CGPreflightListenEventAccess()
         if #available(macOS 11.0, *) {
@@ -377,6 +384,21 @@ final class ConsoleViewModel: ObservableObject {
             bluetoothGranted = true
         }
         launchAtLoginEnabled = LaunchAtLogin.isEnabled
+    }
+
+    func requestMicrophoneAccessIfNeeded() {
+        microphonePermission.requestIfNeeded { [weak self] access in
+            self?.microphoneAccess = access
+        }
+    }
+
+    /// macOS never prompts again after a refusal, so then guide to System Settings.
+    func resolveMicrophoneAccess() {
+        guard microphonePermission.access == .denied else {
+            requestMicrophoneAccessIfNeeded()
+            return
+        }
+        activePermissionSheet = .microphone
     }
 
     func refreshDoubaoShortcut() {

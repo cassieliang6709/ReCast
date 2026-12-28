@@ -16,6 +16,7 @@ swiftc \
   "$SCRIPT_DIR/Sources/CastRemote/CastRemoteConfig.swift" \
   "$SCRIPT_DIR/Sources/CastRemote/RemoteMappingSupport.swift" \
   "$SCRIPT_DIR/Sources/CastRemote/ChromecastBTLEServerLogMonitor.swift" \
+  "$SCRIPT_DIR/Sources/CastRemote/MicrophonePermission.swift" \
   "$SCRIPT_DIR/Sources/CastRemote/AudioPipe.swift" \
   "$SCRIPT_DIR/SelfTests/main.swift" \
   -o "$OUTPUT"

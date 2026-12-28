@@ -252,22 +252,14 @@ final class AudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     // MARK: - Built-in microphone capture
 
     private func requestBuiltInMicAccess() {
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized:
-            startBuiltInMicCapture()
-        case .notDetermined:
-            print("[AUDIO] 请求 MacBook 麦克风权限…")
-            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
-                DispatchQueue.main.async {
-                    if granted {
-                        self?.startBuiltInMicCapture()
-                    } else {
-                        print("[AUDIO] ⚠️ MacBook 麦克风权限被拒绝")
-                    }
-                }
+        MicrophonePermission.shared.requestIfNeeded { [weak self] access in
+            guard access == .granted else {
+                print("[AUDIO] ⚠️ 没有 MacBook 麦克风权限；当前只能收到遥控器音频")
+                return
             }
-        default:
-            print("[AUDIO] ⚠️ 没有 MacBook 麦克风权限；当前只能收到 X6 音频")
+            // The user may switch to separate mode while the prompt is open.
+            guard let self, self.isMacInputEnabled, !AppStorage.separateRemoteMicMode else { return }
+            self.startBuiltInMicCapture()
         }
     }
 

@@ -1,4 +1,5 @@
 #if DEBUG
+import AVFoundation
 import CoreAudio
 import Foundation
 
@@ -106,6 +107,23 @@ enum VoiceSessionSelfTest {
         }
     }
 
+    private final class FakeMicrophoneAuthorizer: MicrophoneAuthorizing {
+        var authorizationStatus: AVAuthorizationStatus
+        private(set) var promptCount = 0
+        private let answer: Bool
+
+        init(_ status: AVAuthorizationStatus, answer: Bool = false) {
+            authorizationStatus = status
+            self.answer = answer
+        }
+
+        func requestAccess(completion: @escaping (Bool) -> Void) {
+            promptCount += 1
+            authorizationStatus = answer ? .authorized : .denied
+            completion(answer)
+        }
+    }
+
     private final class CheckContext {
         private(set) var failures = 0
 
@@ -139,6 +157,8 @@ enum VoiceSessionSelfTest {
         testIndependentRemoteStops(checks)
         testDebouncedRetry(checks)
         testSeparateRemoteMicMode(checks)
+        testFirstLaunchRequestsMicrophone(checks)
+        testDeniedMicrophoneLeadsToSettings(checks)
         emit("[SELF-TEST] completed failures=\(checks.failures)")
         return checks.failures == 0
     }
@@ -267,6 +287,40 @@ enum VoiceSessionSelfTest {
         h.endChromecastPress()
         h.doubao.emit(.inactive)
         c.expect(h.routeChanges == [true, false], "separate mode: remote close deactivates route and restores default mic")
+    }
+
+    private static func testFirstLaunchRequestsMicrophone(_ c: CheckContext) {
+        for separateMode in [true, false] {
+            let authorizer = FakeMicrophoneAuthorizer(.notDetermined, answer: true)
+            let viewModel = ConsoleViewModel(
+                microphonePermission: MicrophonePermission(authorizer: authorizer)
+            )
+            viewModel.separateRemoteMicMode = separateMode
+            viewModel.requestMicrophoneAccessIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            viewModel.requestMicrophoneAccessIfNeeded()
+            c.expect(
+                authorizer.promptCount == 1,
+                "separate=\(separateMode): first launch prompts for the microphone exactly once"
+            )
+            c.expect(viewModel.microphoneGranted, "separate=\(separateMode): UI reflects the granted answer")
+        }
+    }
+
+    private static func testDeniedMicrophoneLeadsToSettings(_ c: CheckContext) {
+        let authorizer = FakeMicrophoneAuthorizer(.notDetermined, answer: false)
+        let viewModel = ConsoleViewModel(
+            microphonePermission: MicrophonePermission(authorizer: authorizer)
+        )
+        viewModel.resolveMicrophoneAccess()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        c.expect(viewModel.microphoneAccess == .denied, "refusing the prompt shows the denied state")
+        viewModel.resolveMicrophoneAccess()
+        c.expect(authorizer.promptCount == 1, "a refused microphone is never prompted again")
+        c.expect(
+            viewModel.activePermissionSheet == .microphone,
+            "Grant opens the System Settings guide after a refusal"
+        )
     }
 
     private static func testX6ReasonZeroOpens(_ c: CheckContext) {

@@ -68,6 +68,7 @@ final class DebugWindowController: NSObject, NSWindowDelegate {
         guard let window else { return }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        viewModel.requestMicrophoneAccessIfNeeded()
     }
 
     func update(
@@ -200,7 +201,15 @@ private struct MainRootView: View {
             Group {
                 switch viewModel.selectedTab {
                 case .remote:
-                    KeyMappingPanel(viewModel: viewModel)
+                    VStack(spacing: 0) {
+                        // Voice & System already lists Microphone among missing items.
+                        if viewModel.microphoneAccess == .denied {
+                            MicrophoneDeniedBanner {
+                                viewModel.openSettings(for: .microphone)
+                            }
+                        }
+                        KeyMappingPanel(viewModel: viewModel)
+                    }
                 case .voiceAndSystem:
                     VoiceSystemPanel(viewModel: viewModel)
                 }

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 func require(_ condition: @autoclosure () -> Bool, _ message: String) {
@@ -598,4 +599,41 @@ do {
     require(r4 == nil, "expected nil when neither saved nor built-in mic is available, got \(String(describing: r4))")
 
     print("PASS: AudioPipe.resolveFallbackRestoreTarget covers AirPods, disconnect fallback, virtual guard, and nil")
+}
+
+// MARK: - MicrophonePermission
+do {
+    final class FakeAuthorizer: MicrophoneAuthorizing {
+        var authorizationStatus: AVAuthorizationStatus
+        var requests: [(Bool) -> Void] = []
+
+        init(_ status: AVAuthorizationStatus) { authorizationStatus = status }
+
+        func requestAccess(completion: @escaping (Bool) -> Void) {
+            requests.append(completion)
+        }
+    }
+
+    let determined: [(AVAuthorizationStatus, MicrophoneAccess)] = [
+        (.authorized, .granted), (.denied, .denied), (.restricted, .denied),
+    ]
+    for (status, expected) in determined {
+        let authorizer = FakeAuthorizer(status)
+        var received: [MicrophoneAccess] = []
+        MicrophonePermission(authorizer: authorizer).requestIfNeeded { received.append($0) }
+        require(received == [expected], "status \(status.rawValue) must report \(expected)")
+        require(authorizer.requests.isEmpty, "status \(status.rawValue) must not prompt")
+    }
+
+    let authorizer = FakeAuthorizer(.notDetermined)
+    let permission = MicrophonePermission(authorizer: authorizer)
+    var answers: [MicrophoneAccess] = []
+    permission.requestIfNeeded { answers.append($0) }
+    permission.requestIfNeeded { answers.append($0) }
+    require(authorizer.requests.count == 1, "simultaneous callers must share one prompt")
+    require(answers.isEmpty, "callers must wait for the user's answer")
+    authorizer.requests[0](false)
+    RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    require(answers == [.denied, .denied], "every caller must receive the answer, got \(answers)")
+    print("PASS: MicrophonePermission status mapping, single prompt, and shared answer")
 }

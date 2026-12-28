@@ -352,7 +352,7 @@ struct VoiceSystemPanel: View {
                 title: L10n.text("麦克风权限", "Microphone"),
                 stateLabel: L10n.text("未授权", "Not granted"),
                 actionLabel: L10n.text("去授权", "Grant"),
-                action: { viewModel.activePermissionSheet = .microphone }
+                action: { viewModel.resolveMicrophoneAccess() }
             ))
         }
         if !viewModel.accessibilityGranted {
