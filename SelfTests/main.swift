@@ -1,0 +1,327 @@
+import Foundation
+
+func require(_ condition: @autoclosure () -> Bool, _ message: String) {
+    guard condition() else {
+        FileHandle.standardError.write(Data("FAIL: \(message)\n".utf8))
+        exit(1)
+    }
+}
+
+do {
+    let protocolHandler = ATVVProtocol()
+    try protocolHandler.acceptCapabilities(
+        ATVVCapabilities(
+            version: .v10,
+            codecs: ATVVCodec.adpcm16k.rawValue,
+            interactionModel: 0,
+            frameSize: 120
+        )
+    )
+
+    let packet = Data([0x12, 0x34, 0xAB, 0xCD, 0x56, 0x78])
+    protocolHandler.beginAudioStream(codec: .adpcm16k)
+    let first = protocolHandler.decodeAudio(packet)
+    require(first != nil, "first stream did not decode")
+
+    _ = protocolHandler.decodeAudio(Data(repeating: 0x77, count: 24))
+    protocolHandler.endAudioStream()
+    protocolHandler.beginAudioStream(codec: .adpcm16k)
+    let second = protocolHandler.decodeAudio(packet)
+
+    require(second != nil, "second stream did not decode")
+    require(first?.samples == second?.samples, "ADPCM state was not reset")
+    require(first?.sequence == 0, "first stream sequence did not start at zero")
+    require(second?.sequence == 0, "second stream sequence did not restart")
+
+    // AUDIO_SYNC is allowed on either side of AUDIO_START. Verify that START
+    // no longer erases a sync received during MIC_OPEN.
+    protocolHandler.prepareForAudioStream()
+    protocolHandler.applyAudioSync(
+        codec: .adpcm16k,
+        sequence: 42,
+        predictor: 1_234,
+        stepIndex: 20
+    )
+    protocolHandler.beginAudioStream(codec: .adpcm16k)
+    let synced = protocolHandler.decodeAudio(Data([0x12, 0x34]))
+    require(synced?.sequence == 42, "AUDIO_START erased AUDIO_SYNC sequence")
+    require(
+        synced?.samples.first != first?.samples.first,
+        "AUDIO_START erased AUDIO_SYNC decoder state"
+    )
+
+    // A sync applied during one active stream must not become the initializer
+    // for the next stream.
+    protocolHandler.applyAudioSync(
+        codec: .adpcm16k,
+        sequence: 70,
+        predictor: -2_000,
+        stepIndex: 30
+    )
+    _ = protocolHandler.decodeAudio(Data([0x77, 0x77]))
+    protocolHandler.endAudioStream()
+    protocolHandler.beginAudioStream(codec: .adpcm16k)
+    let afterActiveSync = protocolHandler.decodeAudio(packet)
+    require(
+        afterActiveSync?.samples == first?.samples,
+        "active-stream AUDIO_SYNC leaked into the next stream"
+    )
+    require(
+        afterActiveSync?.sequence == 0,
+        "new unsynchronized stream sequence did not reset"
+    )
+
+    print("PASS: repeated AUDIO_START resets unsynchronized streams")
+    print("PASS: AUDIO_START preserves a fresh AUDIO_SYNC")
+    print("PASS: active-stream AUDIO_SYNC does not leak into next stream")
+} catch {
+    FileHandle.standardError.write(Data("FAIL: \(error)\n".utf8))
+    exit(1)
+}
+
+do {
+    let targetUUID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+    let otherUUID = UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!
+
+    func makeNDJSON(timestamp: String, message: String) -> String {
+        let escaped = message
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        return "{\"subsystem\":\"com.apple.bluetooth\",\"timestamp\":\"\(timestamp)\",\"eventMessage\":\"\(escaped)\"}"
+    }
+
+    // 1. Parse all 7 mapped Chromecast buttons (1-byte & 2-byte, including 0x01 Power).
+    let attributor = BTLEServerReportAttributor()
+    let expectedButtons: [(hex: String, len: Int, byte: UInt8)] = [
+        ("01", 1, 0x01),   // Power (must NOT be stripped as report ID prefix)
+        ("0100", 2, 0x01), // Power 2-byte form
+        ("07", 1, 0x07),   // OK
+        ("08", 1, 0x08),   // Mute
+        ("0A", 1, 0x0A),   // Home
+        ("0E", 1, 0x0E),   // YouTube
+        ("0F", 1, 0x0F),   // Netflix
+        ("11", 1, 0x11),   // Input
+    ]
+
+    for (idx, item) in expectedButtons.enumerated() {
+        let sec = String(format: "%02d", 10 + idx)
+        let indLine = makeNDJSON(
+            timestamp: "2026-12-28 09:18:\(sec).100000+0800",
+            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        )
+        let repLine = makeNDJSON(
+            timestamp: "2026-12-28 09:18:\(sec).102000+0800",
+            message: "Updated input report for ID #1: {length = \(item.len), bytes = 0x\(item.hex)}"
+        )
+        guard let parsedInd = BTLEServerLogParser.parse(ndjsonLine: indLine),
+              let parsedRep = BTLEServerLogParser.parse(ndjsonLine: repLine)
+        else {
+            require(false, "failed to parse NDJSON for hex \(item.hex)")
+            fatalError()
+        }
+        require(attributor.accept(parsedInd, targetPeripheral: targetUUID) == nil, "indication should buffer")
+        let event = attributor.accept(parsedRep, targetPeripheral: targetUUID)
+        guard case let .report(report) = event else {
+            require(false, "expected attributed report for \(item.hex)")
+            fatalError()
+        }
+        require(report.reportID == 1, "reportID mismatch")
+        require(report.payload.first == item.byte, "payload byte mismatch for \(item.hex)")
+
+        // Release with -1ms timestamp jitter (observed on macOS 26.2).
+        let relInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+            timestamp: "2026-12-28 09:18:\(sec).250000+0800",
+            message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+        ))!
+        let relRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+            timestamp: "2026-12-28 09:18:\(sec).249000+0800",
+            message: "Updated input report for ID #1: {length = 1, bytes = 0x00}"
+        ))!
+        _ = attributor.accept(relInd, targetPeripheral: targetUUID)
+        let relEvent = attributor.accept(relRep, targetPeripheral: targetUUID)
+        guard case let .report(releaseReport) = relEvent else {
+            require(false, "expected release report with -1ms jitter")
+            fatalError()
+        }
+        require(releaseReport.payload == Data([0x00]), "release payload mismatch")
+    }
+
+    // 2. Ignore reports belonging to another peripheral.
+    let otherInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:18:30.000000+0800",
+        message: "Dispatching GATT indication for device \"\(otherUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+    ))!
+    let otherRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:18:30.002000+0800",
+        message: "Updated input report for ID #1: {length = 1, bytes = 0x07}"
+    ))!
+    _ = attributor.accept(otherInd, targetPeripheral: targetUUID)
+    require(
+        attributor.accept(otherRep, targetPeripheral: targetUUID) == nil,
+        "other peripheral report must be ignored"
+    )
+
+    // 3. Detect <private> redaction for target peripheral.
+    let privInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:18:31.000000+0800",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+    ))!
+    let privRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:18:31.001000+0800",
+        message: "Updated input report for ID #1: <private>"
+    ))!
+    _ = attributor.accept(privInd, targetPeripheral: targetUUID)
+    require(
+        attributor.accept(privRep, targetPeripheral: targetUUID) == .redacted(reportID: 1),
+        "expected redacted observation"
+    )
+
+    // 4. Out-of-order delivery: BTLEServer report arrives one line BEFORE bluetoothd indication.
+    let oooRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:36:43.346000+0800",
+        message: "Updated input report for ID #1: {length = 2, bytes = 0x0a00}"
+    ))!
+    let oooInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:36:43.345000+0800",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+    ))!
+    require(attributor.accept(oooRep, targetPeripheral: targetUUID) == nil, "out-of-order report should wait for indication")
+    guard case let .report(matchedOOO) = attributor.accept(oooInd, targetPeripheral: targetUUID) else {
+        require(false, "expected out-of-order report to emit when indication arrives")
+        fatalError()
+    }
+    require(matchedOOO.payload == Data([0x0A, 0x00]), "out-of-order payload mismatch")
+
+    // Out-of-order release (0x0000 arriving before bluetoothd indication).
+    let oooRelRep = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:36:43.520000+0800",
+        message: "Updated input report for ID #1: {length = 2, bytes = 0x0000}"
+    ))!
+    let oooRelInd = BTLEServerLogParser.parse(ndjsonLine: makeNDJSON(
+        timestamp: "2026-12-28 09:36:43.520000+0800",
+        message: "Dispatching GATT indication for device \"\(targetUUID.uuidString)\" to session \"com.apple.BTLEServer-central-510-12\""
+    ))!
+    require(attributor.accept(oooRelRep, targetPeripheral: targetUUID) == nil, "out-of-order release should wait")
+    guard case let .report(matchedOOORel) = attributor.accept(oooRelInd, targetPeripheral: targetUUID) else {
+        require(false, "expected out-of-order release to emit")
+        fatalError()
+    }
+    require(matchedOOORel.payload == Data([0x00, 0x00]), "out-of-order release payload mismatch")
+
+    print("PASS: BTLEServerLogParser & attributor handle all 7 keys, 0x01 Power, -1ms jitter, out-of-order lines, strict UUID filter, and <private>")
+}
+
+// MARK: - InputTriggerKey left-side hardware device flags
+do {
+    require(
+        InputTriggerKey.option.primaryKeyCode == 0x3A,
+        "left Option key code must be 0x3A (58)"
+    )
+    require(
+        InputTriggerKey.option.syntheticFlags.rawValue == 0x80020,
+        "left Option syntheticFlags must equal 0x80020 (524320) for Doubao IME"
+    )
+    require(
+        InputTriggerKey.option.syntheticFlags.rawValue == 524_320,
+        "left Option syntheticFlags decimal value must equal 524320"
+    )
+    require(
+        InputTriggerKey.command.syntheticFlags.rawValue == (0x100000 | 0x08),
+        "left Command must include NX_DEVICELCMDKEYMASK (0x08)"
+    )
+    require(
+        InputTriggerKey.control.syntheticFlags.rawValue == (0x40000 | 0x01),
+        "left Control must include NX_DEVICELCTLKEYMASK (0x01)"
+    )
+    require(
+        InputTriggerKey.shift.syntheticFlags.rawValue == (0x20000 | 0x02),
+        "left Shift must include NX_DEVICELSHIFTKEYMASK (0x02)"
+    )
+    require(
+        InputTriggerKey.function.hardwareDeviceFlag.rawValue == 0,
+        "function key must not add a left-side modifier bit"
+    )
+    print("PASS: InputTriggerKey left-side hardware device flags match IOLLEvent.h")
+}
+
+// MARK: - RemoteMappingTarget scrollUp / scrollDown Codable & ContinuousScrollSession
+do {
+    let encoder = JSONEncoder()
+    let decoder = JSONDecoder()
+    for target in [RemoteMappingTarget.scrollUp, RemoteMappingTarget.scrollDown] {
+        let data = try encoder.encode(target)
+        let decoded = try decoder.decode(RemoteMappingTarget.self, from: data)
+        require(decoded == target, "Codable round-trip failed for \(target.rawValue)")
+        require(
+            RemoteMappingTarget(rawValue: target.rawValue) == target,
+            "rawValue round-trip failed for \(target.rawValue)"
+        )
+        require(RemoteMappingTarget.allCases.contains(target), "\(target.rawValue) missing from allCases")
+        require(!target.title.isEmpty, "\(target.rawValue) title must not be empty")
+    }
+    require(RemoteMappingTarget.scrollUp.rawValue == "scrollUp", "scrollUp rawValue mismatch")
+    require(RemoteMappingTarget.scrollDown.rawValue == "scrollDown", "scrollDown rawValue mismatch")
+
+    // Verify immediate emission + quick release does not overshoot.
+    var emitted: [Int32] = []
+    let queue = DispatchQueue(label: "test.continuous.scroll")
+    let session = ContinuousScrollSession(
+        initialStepPixels: 48,
+        repeatDelay: 0.08,
+        repeatInterval: 0.02,
+        repeatStepPixels: 20,
+        maxHoldDuration: 0.20,
+        queue: queue,
+        emitter: { delta in emitted.append(delta) }
+    )
+
+    session.begin(.up)
+    queue.sync {}
+    require(session.isScrolling && session.activeDirection == .up, "session should be scrolling up")
+    require(emitted == [48], "initial scrollUp step must fire immediately with +48, got \(emitted)")
+
+    session.end(.up)
+    queue.sync {}
+    require(!session.isScrolling, "session should stop on release")
+    Thread.sleep(forTimeInterval: 0.12)
+    queue.sync {}
+    require(emitted == [48], "quick release must not emit repeat ticks, got \(emitted)")
+
+    // Verify continuous hold emits repeat ticks and stops cleanly on opposite direction + stale release.
+    emitted.removeAll()
+    session.begin(.down)
+    Thread.sleep(forTimeInterval: 0.14)
+    queue.sync {}
+    let downCount = emitted.count
+    require(downCount >= 2, "holding scrollDown should emit repeat ticks, got \(emitted)")
+    require(emitted.first == -48, "initial scrollDown step must be -48, got \(emitted)")
+    require(emitted.dropFirst().allSatisfy { $0 == -20 }, "repeat scrollDown steps must be -20, got \(emitted)")
+
+    emitted.removeAll()
+    session.begin(.up)
+    session.end(.down) // stale release for previous direction must NOT stop .up
+    queue.sync {}
+    require(session.activeDirection == .up, "stale end(.down) must not cancel active .up")
+    require(emitted.first == 48, "switching to .up must emit +48 immediately")
+
+    // Verify safety timeout automatically stops runaway scroll when release packet is lost.
+    Thread.sleep(forTimeInterval: 0.28)
+    queue.sync {}
+    require(!session.isScrolling, "safety timeout must stop runaway scroll")
+    let countAfterTimeout = emitted.count
+    Thread.sleep(forTimeInterval: 0.08)
+    queue.sync {}
+    require(emitted.count == countAfterTimeout, "no ticks may emit after safety timeout")
+
+    // Verify explicit cancel() stops immediately.
+    emitted.removeAll()
+    session.begin(.down)
+    session.cancel()
+    queue.sync {}
+    require(!session.isScrolling && emitted == [-48], "cancel must stop scrolling without extra ticks")
+
+    print("PASS: scrollUp/scrollDown Codable & ContinuousScrollSession start/repeat/switch/timeout/cancel")
+} catch {
+    FileHandle.standardError.write(Data("FAIL: \(error)\n".utf8))
+    exit(1)
+}

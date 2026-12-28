@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDescription</key>
+			<string>Enables live, memory-only debug logging and private data visibility exclusively for com.apple.bluetooth with zero disk persistence.</string>
+			<key>PayloadDisplayName</key>
+			<string>Bluetooth Live Debug Logging (Memory-Only)</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>site.liangyue.cast-remote.bluetooth-logging.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.system.logging</string>
+			<key>PayloadUUID</key>
+			<string>7C9A2E41-5D12-4F8B-9A33-0F18C6D24B10</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Subsystems</key>
+			<dict>
+				<key>com.apple.bluetooth</key>
+				<dict>
+					<key>DEFAULT-OPTIONS</key>
+					<dict>
+						<key>Enable-Private-Data</key>
+						<true/>
+						<key>Level</key>
+						<dict>
+							<key>Enable</key>
+							<string>Debug</string>
+						</dict>
+					</dict>
+				</dict>
+			</dict>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Enables live, memory-only Bluetooth debug logging (com.apple.bluetooth) for CastRemote short-report Google TV remote compatibility on macOS 26.2, with zero disk persistence and no global private data logging.</string>
+	<key>PayloadDisplayName</key>
+	<string>CastRemote Bluetooth Logging (Short-Report Remote Compatibility)</string>
+	<key>PayloadIdentifier</key>
+	<string>site.liangyue.cast-remote.bluetooth-logging</string>
+	<key>PayloadOrganization</key>
+	<string>CastRemote</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>4E82B19F-93A4-4820-B7E6-2B9D3A17C821</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
