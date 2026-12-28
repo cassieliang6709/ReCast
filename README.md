@@ -117,10 +117,11 @@ flowchart LR
 
 CastRemote's source code and macOS releases are **free and open-source under the MIT License** — no subscriptions, no lock-in, no telemetry.
 
-If CastRemote saved a $3 remote from your drawer and made coding from the couch fun, you can star the repo or leave a **$0+ Pay What You Want** coffee tip:
+If CastRemote rescued a $3 remote from your drawer and made couch coding fun:
 
-- Star this repository so more people stuck with `FW 26.7` remotes can find it.
-- Support the author: [GitHub Sponsors](https://github.com/sponsors/cassieliang6709) <!-- Optional: add Gumroad ($0+ PWYW) or Afdian link here before going public -->
+- **Star this repository** so more people stuck with `FW 26.7` remotes can find it.
+- **Open an issue** if you run into another firmware revision, voice app, or macOS quirk.
+<!-- Tip / sponsor slot: add WeChat/Alipay QR, Afdian, or Gumroad link here once ready. -->
 
 ## Acknowledgements & License
 
