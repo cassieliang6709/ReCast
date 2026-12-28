@@ -39,13 +39,15 @@ Save as Resources/demo.gif and place above the keymap image.
 
 ## Get Started in 3 Steps
 
-1. **Download and drag to Applications.** Download `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it.
-2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to enable memory-only Bluetooth logging.
+1. **Download and drag to Applications.** Download `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it. The app and installer still use the project's earlier name, CastRemote.
+2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If **Voice & System** lists Microphone as not granted, enable that too. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to enable memory-only Bluetooth logging.
 3. **Pick up the remote and talk.** Hold the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
 
 > **First launch:** the v1.0.0 DMG is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or build it yourself with the developer guide below.
 
-> Voice dictation routes remote audio through a local virtual mic (`vRemoteDr 2ch`). If your Mac does not have it yet, expand the guide below to generate it locally from BlackHole 2ch in two commands.
+> Voice dictation routes remote audio through a local virtual mic (`vRemoteDr 2ch`). The DMG does not include it. If your Mac does not have it yet, clone this repo and run the four virtual mic commands in the guide below; you do not need to build the app.
+
+> **Compatibility:** the v1.0.0 DMG is Apple Silicon only (`arm64`) and does not run on Intel Macs. Building from source on Intel is untested. X6-Remote works over native HID, so it needs no Bluetooth profile, but its voice input uses the same virtual mic. The Vibe Coding preset only sets Chromecast buttons, so map X6 buttons yourself in the Remote tab.
 
 <details>
 <summary>Build from source, set up the virtual mic, or run tests (Developers)</summary>
@@ -64,10 +66,11 @@ cd ReCast
 ./Scripts/install-app.sh
 ```
 
-Generate the virtual microphone locally from BlackHole 2ch (kept out of this repo to respect BlackHole's GPL v3 license):
+Generate the virtual microphone locally from BlackHole 2ch (kept out of this repo to respect BlackHole's GPL v3 license). Run these from the cloned `ReCast` folder. The build script only works with BlackHole 0.5.0; it fails on 0.6.0 and later, including the version Homebrew installs. If you have a newer BlackHole 2ch, uninstall it first.
 
 ```bash
-brew install blackhole-2ch
+curl -fLO https://existential.audio/downloads/BlackHole2ch.v0.5.0.pkg
+sudo installer -pkg BlackHole2ch.v0.5.0.pkg -target /
 ./Driver/build-driver.sh
 sudo ./Driver/install-driver.sh
 ```
@@ -90,7 +93,7 @@ I built ReCast because I kept leaning forward just to type two-sentence prompts 
   <img src="./Resources/readme-mechanism.png" width="100%" alt="Two diagrams. Left: macOS 26.2 drops the remote's 1-byte key report while ReCast recovers it from memory-only Bluetooth logs. Right: the volume key pulses 165ms down and 135ms up, so a 90ms repeat delay fires and a 180ms delay never does">
 </p>
 
-1. **The keys were already arriving in 1 millisecond — macOS just masked them.** macOS 26.2 refuses to create a standard HID input device over an unencrypted link and drops the remote's 1-byte button packets before apps can see them. Looking one layer lower in macOS Bluetooth logs showed every keypress arriving live, only redacted as `<private>`. A 59-line memory-only Bluetooth profile (no disk logging, removable in one click) reveals those bytes in real time. A 150ms two-way buffer pairs out-of-order log lines so presses never drop or stick, and the log monitor steps aside automatically if native HID ever attaches.
+1. **The keys were already reaching the Mac — macOS just masked them.** The Bluetooth link to this remote is not encrypted, so macOS 26.2 refuses to create a standard HID input device (its log says `Not creating HID device as the link is not encrypted`), and apps never see the remote's 1-byte button packets. One layer lower, the Bluetooth logs showed every keypress arriving live, only redacted as `<private>`. In one capture, 20 of 22 reports went from `bluetoothd` to `BTLEServer` within 1ms. A 59-line memory-only Bluetooth profile (no disk logging, removable in System Settings) reveals those bytes in real time. A 150ms two-way buffer pairs out-of-order log lines so presses never drop or stick, and the log monitor steps aside automatically if native HID ever attaches.
 2. **Holding the side volume key did not scroll because the remote releases every 0.3 seconds.** Millisecond timestamps showed `FW 26.7` does not hold the volume button down continuously — it fires repeating 165ms press / 135ms release pulses. Standard 180ms repeat delays never fired before the pulse ended. Tuning the first scroll step to 120 px, lowering repeat delay to 90ms, and pinning scroll events to the live cursor coordinates turned the side volume keys into a continuous code scroller.
 3. **Voice dictation ignored synthetic Option presses because some apps check left vs right.** Doubao IME inspects the macOS hardware modifier flag that distinguishes Left Option from Right Option, so a generic Option event did nothing. Emitting the exact left/right hardware flags fixed it, and a read-only shortcut detector lets you match Doubao's current hotkey in one click.
 4. **The Power button vanished because its key code happened to be `0x01`.** Standard HID callbacks prepend a report ID byte (`0x01`), so parsers routinely strip a leading `0x01`. Bluetooth logs already separate the report ID from the payload, so stripping `0x01` silently deleted the Power button. Splitting the two parsing paths brought one-tap Lock Screen back.
@@ -131,7 +134,7 @@ ReCast's source code and macOS releases are free under the **MIT License**, with
 If ReCast got a $1.50–$2 remote out of your drawer and working again:
 
 - **Star this repository** so others stuck on `FW 26.7` remotes can find it.
-- **Open an issue** if you hit another firmware revision, voice app, or macOS quirk.
+- **[Open an issue](https://github.com/cassieliang6709/ReCast/issues)** if you hit another firmware revision, voice app, or macOS quirk.
 
 <details>
 <summary>Buy Me a Coffee (WeChat Pay / 微信赞赏)</summary>
@@ -146,4 +149,4 @@ If ReCast got a $1.50–$2 remote out of your drawer and working again:
 
 - **ReCast app**: [MIT License](LICENSE).
 - **Upstream & community**: Adapted from [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter) (MIT), [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao) (MIT), [b0o/ATVVoice](https://github.com/b0o/ATVVoice) (MIT), and the Google Voice over BLE v1.0 specification. The memory-only Bluetooth logging profile approach was inspired by community diagnostic work around **kkMic**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Virtual audio driver license**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.
+- **Virtual audio driver license**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.5.0 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.

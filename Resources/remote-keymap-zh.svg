@@ -141,7 +141,7 @@
     <!-- 2. Side Volume Rocker -->
     <path d="M714 246 L768 246" class="leader"/>
     <circle cx="714" cy="246" r="4" fill="#8E8E93"/>
-    <text x="784" y="241" class="font-sans label-title">侧键丝滑连滚</text>
+    <text x="784" y="241" class="font-sans label-title">侧键连续滚动</text>
     <text x="784" y="264" class="font-sans label-sub">侧面音量 +/− · 专为 26.7 脉冲调优，看长代码不卡</text>
 
     <!-- 3. Voice (highlighted) -->
