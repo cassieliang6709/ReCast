@@ -39,6 +39,8 @@ Save as Resources/demo.gif and place above the keymap image.
 2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to unlock the memory-only Bluetooth switch.
 3. **Pick up the remote and talk.** Press the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
 
+> **First launch:** the v1.0.0 DMG is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or build it yourself with the developer guide below.
+
 > Voice dictation routes remote audio through a local virtual mic (`vRemoteDr 2ch`). If your Mac does not have it yet, expand the guide below to generate it locally from BlackHole 2ch in two commands.
 
 <details>
@@ -76,6 +78,8 @@ swift build --disable-sandbox
 </details>
 
 ## How We Rescued the "Hopeless" $1.50–$2 `FW 26.7` Remote for $0
+
+I built ReCast because I kept leaning forward just to type two-sentence prompts into Codex. So I bought a second-hand Chromecast remote (`G9N9N`) for about $1.50, and it turned out to be the "dead" one.
 
 Buy a cheap second-hand Chromecast with Google TV remote and there is a good chance you land on the `A0 / FW 26.7-GLOBAL` revision. On macOS 26.2, voice audio connects over Bluetooth, while every single button appears dead. Digging through live Bluetooth logs turned up four small, concrete surprises:
 
