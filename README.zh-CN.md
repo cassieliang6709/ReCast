@@ -113,15 +113,15 @@ flowchart LR
 
 </details>
 
-## 永久免费开源与反馈
+## 永久免费开源与支持
 
-CastRemote 的全部代码与 macOS 安装包**永久基于 MIT 协议免费开源**，不收订阅费、不插广告、不连网。
+代码与安装包**永久基于 MIT 协议免费开源**，不收订阅费、不插广告、不连网。
 
-如果它帮你在抽屉里救活了一只 15 块钱的吃灰遥控器：
+如果它救活了你抽屉里吃灰的遥控器，欢迎点亮右上角 **Star**，遇到其他固件或系统问题直接提 [Issue](https://github.com/cassieliang6709/cast-remote/issues) 反馈，也可以微信扫码请我喝杯咖啡：
 
-- 点亮右上角 **Star**，就是最大的支持，也能让更多买到 `26.7` 遥控器的朋友搜到它。
-- 遇到其他固件版本、语音工具或系统兼容问题，欢迎直接提 [Issue](https://github.com/cassieliang6709/cast-remote/issues) 反馈。
-<!-- 赞赏入口预留位：后续补充微信/支付宝赞赏码图片或爱发电链接。 -->
+<p align="center">
+  <img src="./Resources/wechat-reward.jpg" alt="微信赞赏码 · 请我喝杯咖啡" width="220" />
+</p>
 
 ## 致谢与协议
 

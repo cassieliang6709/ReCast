@@ -121,7 +121,15 @@ If CastRemote rescued a $3 remote from your drawer and made couch coding fun:
 
 - **Star this repository** so more people stuck with `FW 26.7` remotes can find it.
 - **Open an issue** if you run into another firmware revision, voice app, or macOS quirk.
-<!-- Tip / sponsor slot: add WeChat/Alipay QR, Afdian, or Gumroad link here once ready. -->
+
+<details>
+<summary>Buy Me a Coffee (WeChat Pay / 微信赞赏)</summary>
+
+<p align="center">
+  <img src="./Resources/wechat-reward.jpg" alt="WeChat Pay tip QR code for CastRemote" width="200" />
+</p>
+
+</details>
 
 ## Acknowledgements & License
 
