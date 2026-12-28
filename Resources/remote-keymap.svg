@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="680" viewBox="0 0 1200 680"
+     role="img" aria-labelledby="title desc">
+  <title id="title">CastRemote Vibe Coding Keymap for Chromecast Voice Remote</title>
+  <desc id="desc">Visual keymap showing how each button on the Chromecast Voice Remote maps to voice coding, navigation, continuous scrolling, app switching, and quick app launch on macOS.</desc>
+
+  <defs>
+    <linearGradient id="remoteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFEFF4"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+      .header-title { font-size: 22px; font-weight: 600; fill: #1D1D1F; }
+      .header-sub { font-size: 16px; font-weight: 500; fill: #6E6E73; }
+      .label-title { font-size: 20px; font-weight: 600; fill: #1D1D1F; }
+      .label-title-accent { font-size: 20px; font-weight: 650; fill: #1F7A4D; }
+      .label-sub { font-size: 15px; font-weight: 400; fill: #6E6E73; }
+      .footer-note { font-size: 15px; font-weight: 450; fill: #86868B; }
+      .pill-text { font-size: 14px; font-weight: 700; fill: #3A3A3C; }
+      .rocker-text { font-size: 15px; font-weight: 700; fill: #6E6E73; }
+      .leader { fill: none; stroke: #C7C7CC; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+      .leader-accent { fill: none; stroke: #2E8B57; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="16" y="16" width="1168" height="648" rx="24" fill="#F8F8FA" stroke="#E5E5EA" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="56" y="64" class="font-sans header-title">CastRemote · Vibe Coding Preset</text>
+  <text x="1144" y="64" text-anchor="end" class="font-sans header-sub">Chromecast Voice Remote (G9N9N)</text>
+  <line x1="56" y1="84" x2="1144" y2="84" stroke="#EAEAEF" stroke-width="1"/>
+
+  <!-- Side Volume Rocker (+ / -) -->
+  <g id="volume-rocker">
+    <rect x="684" y="204" width="24" height="92" rx="12" fill="#EFEFF4" stroke="#D1D1D6" stroke-width="1.5"/>
+    <line x1="686" y1="250" x2="706" y2="250" stroke="#D1D1D6" stroke-width="1.2"/>
+    <text x="696" y="233" text-anchor="middle" class="font-sans rocker-text">+</text>
+    <text x="696" y="279" text-anchor="middle" class="font-sans rocker-text">−</text>
+  </g>
+
+  <!-- Remote Body -->
+  <g id="remote-body" filter="url(#softShadow)">
+    <rect x="512" y="106" width="176" height="504" rx="88" fill="url(#remoteBody)" stroke="#D1D1D6" stroke-width="1.5"/>
+  </g>
+
+  <!-- Remote Face Controls -->
+  <g id="remote-controls">
+    <!-- D-Pad Ring + Center OK -->
+    <circle cx="600" cy="192" r="60" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M594 148 L600 142 L606 148" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M594 236 L600 242 L606 236" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M556 186 L550 192 L556 198" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M644 186 L650 192 L644 198" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="600" cy="192" r="25" fill="#FFFFFF" stroke="#D1D1D6" stroke-width="1.5"/>
+
+    <!-- Row 2: Back (left) + Voice (right, highlighted) -->
+    <circle cx="564" cy="314" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M567 307 L559 314 L567 321" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <circle cx="636" cy="314" r="23" fill="#2E8B57" stroke="#257247" stroke-width="1.5"/>
+    <!-- Mic icon -->
+    <rect x="632" y="303" width="8" height="13" rx="4" fill="#FFFFFF"/>
+    <path d="M628 314 C628 319.5 631.6 323 636 323 C640.4 323 644 319.5 644 314" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <line x1="636" y1="323" x2="636" y2="327" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Row 3: Home (left) + Mute (right) -->
+    <circle cx="564" cy="392" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M555 392 L564 384 L573 392 M558 391 L558 400 L570 400 L570 391" fill="none" stroke="#48484A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <circle cx="636" cy="392" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M627 389 L631 389 L636 385 L636 399 L631 395 L627 395 Z" fill="none" stroke="#48484A" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="640" y1="388" x2="646" y2="396" stroke="#48484A" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="646" y1="388" x2="640" y2="396" stroke="#48484A" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- Row 4: YouTube (left) + Netflix (right) -->
+    <rect x="536" y="451" width="56" height="34" rx="17" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <text x="564" y="473" text-anchor="middle" class="font-sans pill-text">YT</text>
+
+    <rect x="608" y="451" width="56" height="34" rx="17" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <text x="636" y="473" text-anchor="middle" class="font-sans pill-text">NF</text>
+
+    <!-- Row 5: Power (left) + Input (right) -->
+    <circle cx="564" cy="542" r="22" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M558.5 537.5 A7.5 7.5 0 1 0 569.5 537.5" fill="none" stroke="#48484A" stroke-width="1.9" stroke-linecap="round"/>
+    <line x1="564" y1="533" x2="564" y2="541" stroke="#48484A" stroke-width="1.9" stroke-linecap="round"/>
+
+    <circle cx="636" cy="542" r="22" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <rect x="628" y="535" width="16" height="13" rx="2.5" fill="none" stroke="#48484A" stroke-width="1.8"/>
+    <path d="M625 542 L635 542 M632 539 L635 542 L632 545" fill="none" stroke="#48484A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Bottom LED dot -->
+    <circle cx="600" cy="590" r="3.5" fill="#C7C7CC"/>
+  </g>
+
+  <!-- LEFT CALLOUTS (5 items) -->
+  <g id="left-callouts">
+    <!-- 1. D-Pad Ring -->
+    <path d="M432 192 L534 192" class="leader"/>
+    <circle cx="534" cy="192" r="4" fill="#8E8E93"/>
+    <text x="416" y="187" text-anchor="end" class="font-sans label-title">Arrow Keys (↑ ↓ ← →)</text>
+    <text x="416" y="210" text-anchor="end" class="font-sans label-sub">D-Pad ring · Move cursor or select switcher window</text>
+
+    <!-- 2. Back -->
+    <path d="M432 314 L535 314" class="leader"/>
+    <circle cx="535" cy="314" r="4" fill="#8E8E93"/>
+    <text x="416" y="309" text-anchor="end" class="font-sans label-title">Escape</text>
+    <text x="416" y="332" text-anchor="end" class="font-sans label-sub">Back key · Cancel or dismiss popups</text>
+
+    <!-- 3. Home -->
+    <path d="M432 392 L535 392" class="leader"/>
+    <circle cx="535" cy="392" r="4" fill="#8E8E93"/>
+    <text x="416" y="387" text-anchor="end" class="font-sans label-title">App Switcher (⌘Tab)</text>
+    <text x="416" y="410" text-anchor="end" class="font-sans label-sub">Home key · Hold-free switcher with Left/Right arrows</text>
+
+    <!-- 4. YouTube -->
+    <path d="M432 468 L530 468" class="leader"/>
+    <circle cx="530" cy="468" r="4" fill="#8E8E93"/>
+    <text x="416" y="463" text-anchor="end" class="font-sans label-title">Open Chrome</text>
+    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube key · Quick App 1 (swap to Cursor / any .app)</text>
+
+    <!-- 5. Power -->
+    <path d="M432 542 L536 542" class="leader"/>
+    <circle cx="536" cy="542" r="4" fill="#8E8E93"/>
+    <text x="416" y="537" text-anchor="end" class="font-sans label-title">Lock Screen (⌃⌘Q)</text>
+    <text x="416" y="560" text-anchor="end" class="font-sans label-sub">Power key · Walk away and lock Mac in one tap</text>
+  </g>
+
+  <!-- RIGHT CALLOUTS (6 items) -->
+  <g id="right-callouts">
+    <!-- 1. Center OK -->
+    <path d="M622 178 L714 150 L758 150" class="leader"/>
+    <circle cx="622" cy="178" r="4" fill="#8E8E93"/>
+    <text x="772" y="145" class="font-sans label-title">Return / Send Prompt</text>
+    <text x="772" y="168" class="font-sans label-sub">Center OK · Submit voice prompt or confirm</text>
+
+    <!-- 2. Side Volume Rocker -->
+    <path d="M714 246 L758 246" class="leader"/>
+    <circle cx="714" cy="246" r="4" fill="#8E8E93"/>
+    <text x="772" y="241" class="font-sans label-title">Smooth Continuous Scroll</text>
+    <text x="772" y="264" class="font-sans label-sub">Side Volume +/− · Tuned for FW 26.7 165ms pulse</text>
+
+    <!-- 3. Voice (highlighted) -->
+    <path d="M663 314 L718 330 L758 330" class="leader-accent"/>
+    <circle cx="663" cy="314" r="4.5" fill="#2E8B57"/>
+    <text x="772" y="325" class="font-sans label-title-accent">Voice Input (Auto-Switch Mic)</text>
+    <text x="772" y="348" class="font-sans label-sub">Voice key · Doubao, Dictation, Typeless, Superwhisper</text>
+
+    <!-- 4. Mute -->
+    <path d="M663 392 L718 408 L758 408" class="leader"/>
+    <circle cx="663" cy="392" r="4" fill="#8E8E93"/>
+    <text x="772" y="403" class="font-sans label-title">Delete (Backspace)</text>
+    <text x="772" y="426" class="font-sans label-sub">Mute key · Clear typos or undo last dictation</text>
+
+    <!-- 5. Netflix -->
+    <path d="M668 468 L718 484 L758 484" class="leader"/>
+    <circle cx="668" cy="468" r="4" fill="#8E8E93"/>
+    <text x="772" y="479" class="font-sans label-title">Open WeChat</text>
+    <text x="772" y="502" class="font-sans label-sub">Netflix key · Quick App 2 (swap to VS Code / any .app)</text>
+
+    <!-- 6. Input -->
+    <path d="M663 542 L718 558 L758 558" class="leader"/>
+    <circle cx="663" cy="542" r="4" fill="#8E8E93"/>
+    <text x="772" y="553" class="font-sans label-title">Open Obsidian</text>
+    <text x="772" y="576" class="font-sans label-sub">Input key · Quick App 3 (swap to Terminal / any .app)</text>
+  </g>
+
+  <!-- Footer -->
+  <line x1="56" y1="618" x2="1144" y2="618" stroke="#EAEAEF" stroke-width="1"/>
+  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">All buttons are remappable inside CastRemote · No extra hotkey daemon required</text>
+</svg>

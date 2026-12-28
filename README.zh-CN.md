@@ -1,112 +1,63 @@
+<div align="center">
+
 # CastRemote
+
+**把 15 块钱的 Chromecast 电视遥控器，变成 Mac 躺平写代码手柄。**
+
+按住说话出字、OK 回车发送、侧键丝滑滚代码、一键切 App —— 连全网劝退的 `26.7` 固件也能零花钱救活。
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-把 ¥15 / $3 的 **Chromecast 语音遥控器（G9N9N）** 变成 macOS 躺平 Vibe Coding 控制器（按住说话写代码 + 回车发送 + 退格 + 切应用 + 侧键连滚 + 一键直达常用 App）——**连全网劝退的 `A0 / FW 26.7-GLOBAL` 固件也能零花钱在 macOS 26.2 上完整救活，单 App 开箱即用、零遥测、零付费驱动。**
+![macOS 12+](https://img.shields.io/badge/macOS-12%2B-1D1D1F?style=flat-square)
+![MIT License](https://img.shields.io/badge/License-MIT-2E8B57?style=flat-square)
+![Zero Telemetry](https://img.shields.io/badge/Telemetry-Zero-6E6E73?style=flat-square)
+
+</div>
+
+<p align="center">
+  <img src="./Resources/remote-keymap-zh.svg" width="100%" alt="CastRemote Vibe Coding 遥控器默认键位图：语音输入、回车发送、退格删除、切换应用、侧键连滚、一键切 Chrome 微信 Obsidian 与锁屏">
+</p>
 
 <!--
-10 秒实拍 GIF 预留位（建议分镜）：
-1. 0–3s：按遥控器语音键口述写代码，展示自动切虚拟麦并上屏、松手自动恢复 MacBook 麦
-2. 3–6s：按住侧面音量 +/- 键，丝滑连续滚动长代码或文档
-3. 6–10s：点按 YouTube / Netflix / 信源键，一键秒切 Chrome / 微信 / Obsidian（或 Cursor）
-录制完成后保存为 Resources/demo.gif 并嵌入此处。
+10 秒实拍 GIF 预留位：
+1. 0–3s：按遥控器语音键口述写代码，展示自动切麦上屏、松手还回 MacBook 麦
+2. 3–6s：按住侧面音量 +/- 键，长代码顺滑连续滚动
+3. 6–10s：点按 YouTube / Netflix / 信源键，秒切 Chrome / 微信 / Obsidian
+录制后保存为 Resources/demo.gif 并放在上方键位图之前。
 -->
 
-## 为什么做 CastRemote
+## 为什么值得装一个
 
-| 能力 | macOS 26.2 原生 + `FW 26.7` | 常见通用映射工具 / 付费方案 | CastRemote（MIT，纯本地） |
-| --- | --- | --- | --- |
-| `FW 26.7-GLOBAL` 1 字节短报文 | 在 `IOHID` 之前被系统丢弃 | macOS 26.2 上按键失灵 | 纯内存 `BTLEServer` 日志流兜底救活 |
-| 合盖休眠 / 待机自动重连 | 经常断连需手动重配 | 不稳定 | CoreBluetooth pending connect 持久等待重连 |
-| 侧键连续滚轮 | 只能调音量 | 在 165ms 脉冲下卡顿/连发失败 | 针对 165ms 脉冲调优（120px 首步 + 90ms 连滚） |
-| 平时 MacBook / AirPods 麦克风 | 无 | 常被长期占用或混音 | 独立麦自动切换：说话才切、说完即恢复 |
-| 语音输入工具支持 | 无 | 单一输入法 | 豆包（自动对齐）/ 系统听写 / Typeless / Superwhisper / 自定义 |
-| 一键直达 App | 需另装脚本/常驻进程 | 需额外配置热键工具 | 内置 `NSWorkspace` 启动器，UI 里直接选任意 `.app` |
-| 隐私与遥测 | 无 | 视工具而定 | 零网络请求、零埋点统计 |
+1. 窝在椅子上就能用语音写代码。按住麦克风键说话，点中间 OK 直接回车发给 AI，说错了按静音键删掉，看长代码按住侧面音量键顺滑滚动。
+2. 平时绝不抢你的 AirPods 和 MacBook 麦克风。闲着的时候完全不碰系统音频输入，只有按遥控器说话的那几秒才切过去，松手立刻还回来。
+3. 零花钱救活全网劝退的 15 元 `26.7` 遥控器。不用买付费第三方驱动，也不用折腾系统降级，合盖休眠醒来还会自动重连。
+4. 单个 App 开箱即用，零联网、零统计。Chrome、微信、Obsidian、Cursor 在界面里直接选，不用另装任何热键脚本；豆包输入法、macOS 系统听写、Typeless、Superwhisper 都配好了预设，同时也兼容 X6 遥控器。
 
-## 我们如何零花钱救活被全网劝退的 `A0 / FW 26.7-GLOBAL` 遥控器
+## 3 步用起来
 
-在闲鱼/二手市场花十几块钱买到的 Google TV Chromecast 遥控器（`VID 0x18D1`, `PID 0x9450`），很多都是 `A0 / FW 26.7-GLOBAL` 批次。在 macOS 26.2 上，它的 ATVV 蓝牙语音能连上，但所有按键几乎全灭。我们在真机上逐层抓包、对照系统日志和 IOKit 源码，逐个打通了 4 处底层卡点：
+1. **下载拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/cast-remote/releases) 下载 `CastRemote.dmg`，把 **CastRemote** 拖进「应用程序」打开。
+2. **点一下预设并授予权限。** 在「遥控器」页点 **Vibe Coding 预设**，按提示勾上蓝牙、辅助功能和输入监控权限。如果你手里是 `26.7` 固件且按键没反应，切到「语音与系统」点一下 **安装描述文件** 即可打开纯内存蓝牙开关。
+3. **拿起遥控器开说。** 按住语音键说句话，按 OK 发送，按住侧面音量键滚一下页面试试。
 
-```mermaid
-flowchart LR
-    Remote["Chromecast G9N9N (FW 26.7-GLOBAL)"] -->|ATVV BLE 语音| BLE["BLEBridge + ADPCMDecoder"]
-    BLE -->|16kHz PCM| Pipe["AudioPipe (独立麦自动切换)"]
-    Pipe -->|vRemoteDr 2ch| Voice["豆包 / 系统听写 / Typeless / Superwhisper"]
+> 遥控器语音需要本机有一个虚拟麦克风（`vRemoteDr 2ch`）。如果之前没装过，展开下面用两行命令基于 BlackHole 2ch 本地生成即可。
 
-    Remote -->|BLE GATT Report ID #1| Stack["bluetoothd + BTLEServer"]
-    Stack -->|原生 HID 可用| IOHID["ChromecastRemoteHIDBridge (IOHIDManager)"]
-    Stack -->|macOS 26.2 丢弃短包| Log["ChromecastBTLEServerLogMonitor (纯内存 NDJSON)"]
-    Log -->|150ms 双向乱序缓冲| IOHID
-    IOHID -->|CGEvent + 绑定鼠标坐标| Scroll["ContinuousScrollSession & 按键事件"]
-    IOHID -->|NSWorkspace| Apps["内置一键打开 App"]
-```
+<details>
+<summary>从源码编译 / 本地构建虚拟麦克风驱动（开发者指南）</summary>
 
-### 1. 绕过 macOS 26.2 加密死锁与 `IOHIDFamily` 短报文丢弃
-
-实机抓取 `com.apple.bluetooth` 日志发现，macOS 26.2 对 `FW 26.7` 会报 `Not creating HID device as the link is not encrypted`，同时 `IOHIDFamily` 会把遥控器发出的 1 字节 Report ID #1 短报文在进入用户态 `IOHIDManager` 前直接丢弃。
-
-- **59 行纯内存描述文件**：App 内置 [`Profiles/CastRemote-Bluetooth-Logging.mobileconfig`](Profiles/CastRemote-Bluetooth-Logging.mobileconfig)，只对 `com.apple.bluetooth` 子系统开启内存级 `Debug` 与 `Enable-Private-Data`，**不含任何 `Persist` 写盘配置**，随时可在「系统设置 → 设备管理」一键删除。
-- **0–1ms `BTLEServer` 实时流 + 150ms 双向对称乱序缓冲**：[`ChromecastBTLEServerLogMonitor.swift`](Sources/CastRemote/ChromecastBTLEServerLogMonitor.swift) 用窄过滤谓词实时读取 `/usr/bin/log stream --level debug --style ndjson`，严格按已保存的遥控器 UUID 归属设备；针对 `bluetoothd` 与 `BTLEServer` 异步输出导致的日志行倒序及 `-1ms` 时间戳抖动，在两侧对称维护 150ms 匹配窗口，避免漏按和松手包丢失导致的卡键。
-- **原生 HID 自动让位 + `<private>` 状态灯**：只要原生 `IOHIDDevice` 恢复挂载，日志兜底通道立即停止，绝不双发；UI 的「语音与系统」页会直接检查 `/Library/Preferences/Logging/Subsystems/com.apple.bluetooth.plist` 与实时 `<private>` 信号，明确提示兼容状态。
-
-### 2. 修复 `0x01` 电源键在短包里被误吞的边界 Bug
-
-原生 `IOHID` 回调里的报文常带 Report ID 前缀（`0x01`），常规代码会切掉首字节 `0x01`。但 `BTLEServer` 日志把 Report ID 单独打印（`Updated input report for ID #1`），报文体是纯 payload（电源键为 `0x01` 或 `0x0100`）。如果复用同一段去前缀逻辑，电源键会被直接吞掉。[`ChromecastRemoteHIDBridge.swift`](Sources/CastRemote/ChromecastRemoteHIDBridge.swift) 将两条通道拆清，`BTLEServer` 路径保留原始 payload，确保电源键可靠触发锁屏。
-
-### 3. 实机时间戳逆向 `FW 26.7` 侧键 165ms 脉冲，调出丝滑连滚
-
-逐毫秒抓包发现：`FW 26.7` 长按侧面音量＋/－键时，硬件不会维持持续按下状态，而是每 300ms 循环发送一次 **165ms 按下（DOWN）+ 135ms 松手（UP）** 脉冲。传统 180ms 连发延迟在每个脉冲结束前根本来不及触发。
-
-[`ContinuousScrollSession`](Sources/CastRemote/RemoteMappingSupport.swift) 针对该脉冲参数调优：
-- **120 px 首步**：按下瞬间立刻滚动约 5–6 行，轻点也有清晰反馈；
-- **90 ms 连滚起步**：稳定落在 165ms 脉冲窗口内，按住立刻进入连续滚动；
-- **32 px / 25 ms 步进（约 40Hz）**：连续滚动顺手不飘；
-- **显式绑定鼠标当前坐标**（`event.location = cursorLocation`），支持 UI 一键反转滚动方向，并内置 10 秒安全超时与断连立即停止机制，防止蓝牙丢松手包导致失控滚动。
-
-### 4. 原生左右 Option 硬件位对齐 + 独立麦无感切换
-
-豆包输入法等工具会校验 `IOKit/hidsystem/IOLLEvent.h` 中的设备级左右修饰位（左 Option 为 `0x3A / 0x80020`，右 Option 为 `0x3D / 0x80040`），仅发通用 `.maskAlternate` 无法命中左右区分快捷键。
-
-- [`InputTrigger.swift`](Sources/CastRemote/InputTrigger.swift) 原生补全 Option / Command / Control / Shift 的左右硬件位，同时支持组合键（如 Superwhisper 的 `⌥Space`）与双击 Fn（macOS 系统听写），并在本地只读检测豆包当前绑定的快捷键，提供「一键对齐」按钮（未安装豆包时静默容错）。
-- [`AudioPipe.swift`](Sources/CastRemote/AudioPipe.swift) 默认启用**独立麦自动切换模式**：闲时不占用 MacBook 内置麦或 AirPods；按下遥控器语音键时自动将系统默认输入切到 `vRemoteDr 2ch`，结束或退出时自动恢复原输入设备（若 AirPods 中途断开则自动回退到内置麦）。
-
-## Vibe Coding 预设（默认开箱映射）
-
-在「遥控器」页点击 **Vibe Coding 预设**，一键配齐躺平写代码键位：
-
-| 遥控器按键 | 默认动作 | 说明 |
-| --- | --- | --- |
-| 语音键（麦克风） | 语音输入触发 | 独立麦自动切换，闲时不占本机麦 |
-| 确认键（OK） | Return（回车发送） | 直接提交 Prompt / 确认 |
-| 返回键 | Escape | 退出弹窗 / 取消 |
-| 静音键 | Delete（退格删除） | 快速删字 |
-| Home 键 | 切换应用（`⌘Tab`） | 弹出期间可直接用左右方向键选窗口 |
-| 方向圆环 | 方向键（`↑ ↓ ← →`） | 选菜单、翻历史、移光标 |
-| 侧面音量＋ / － | 向上 / 向下连续滚轮 | 适配 165ms 脉冲，支持一键反转方向 |
-| YouTube / Netflix / 信源 | 一键切 App 1 / 2 / 3 | 默认 Chrome / 微信 / Obsidian，UI 内可随时换成 Cursor / VS Code / 终端或任意 `.app` |
-| 电源键 | 锁屏（`⌃⌘Q`） | 带 `loginwindow` 所需硬件位，离开工位一键锁屏 |
-
-内置 5 套语音工具预设：**豆包输入法**、**macOS 系统听写**、**Typeless**、**Superwhisper**、**自定义**（任意修饰键或录制组合键）。同时兼容 **X6-Remote**（`1D5A:C081`）。
-
-## 3 步极速上手
-
-### 第 1 步：构建安装 App 与虚拟音频驱动
-
-环境要求：macOS 12.0+（已在 Apple Silicon macOS 26.2 实机验证），已安装 Xcode Command Line Tools（`xcode-select --install`）。
+环境要求：macOS 12.0+（已在 Apple Silicon macOS 26.2 实机验证）和 Xcode Command Line Tools（`xcode-select --install`）。
 
 ```bash
 git clone https://github.com/cassieliang6709/cast-remote.git
 cd cast-remote
 
-# 编译 Release 版本并生成可分发的 dist/CastRemote-1.0.0.dmg
+# 编译签名版 App 并生成 dist/CastRemote-1.0.0.dmg
 ./Scripts/build-dmg.sh
 
 # 或直接安装到 ~/Applications/CastRemote.app
 ./Scripts/install-app.sh
 ```
 
-若使用遥控器麦克风语音输入，需要按需在本地生成 `vRemoteDriver.driver`（遵循 BlackHole GPL v3 协议，本仓库不直接分发二进制驱动）：
+在本地基于 BlackHole 2ch 生成虚拟麦克风驱动（遵守 BlackHole GPL v3 协议，本仓库不直接分发二进制驱动）：
 
 ```bash
 brew install blackhole-2ch
@@ -114,43 +65,65 @@ brew install blackhole-2ch
 sudo ./Driver/install-driver.sh
 ```
 
-### 第 2 步：授予 4 项 macOS 系统权限
-
-启动 `CastRemote.app`，在 **系统设置 → 隐私与安全性** 中勾选：
-1. **蓝牙**（连接遥控器语音与自动重连）
-2. **辅助功能**（合成语音触发键、滚轮与切换应用）
-3. **输入监控**（读取原生 HID 报文与拦截冲突搜索键）
-4. **麦克风**（仅切到「双麦混音」模式时需要）
-
-### 第 3 步：仅针对 macOS 26.2 的 `FW 26.7` 按键无响应，一键安装纯内存描述文件
-
-在 CastRemote 的 **语音与系统 → 26.7 短报告兼容** 点击 **安装描述文件**，App 会打开内置的 [`Profiles/CastRemote-Bluetooth-Logging.mobileconfig`](Profiles/CastRemote-Bluetooth-Logging.mobileconfig) 并直达 **系统设置 → 设备管理** 完成确认。安装后状态灯变为绿色「已解锁（纯内存）」。
-
-## 本地测试与构建命令
+运行离线自检：
 
 ```bash
-# 离线单元测试（ATVV 解码、BTLEServer 乱序缓冲、0x01 电源键、左右 Option 硬件位、
-# 165ms 脉冲滚轮状态机、Vibe Coding 预设、豆包解析容错、音频回退）
 ./Scripts/run-self-tests.sh
-
-# 语音会话状态机自测（Debug 构建）
 swift build --disable-sandbox
 .build/debug/CastRemote --voice-session-self-test
-
-# 打包签名 Release App 并生成 DMG（产物在 dist/）
-./Scripts/build-dmg.sh
 ```
 
-本地打包使用稳定的 ad-hoc 签名要求 `identifier "site.liangyue.cast-remote"`，重新构建安装后无需反复重新勾选辅助功能和输入监控权限。
+</details>
 
-## 适用边界与隐私说明
+## 一只 15 块钱的「废品」遥控器，是怎么被零花钱救活的？
 
-- **仅支持 macOS**：基于 AppKit、CoreBluetooth、CoreAudio 与 CoreGraphics 构建。
-- **零遥测、纯本地**：不发起任何网络请求、不含任何统计或更新检查，所有配置保存在 `~/Library/Application Support/CastRemote/config.json`。
-- **描述文件影响面**：内置 `.mobileconfig` 仅针对 `com.apple.bluetooth` 在内存中开启实时日志，不写磁盘，不需要时可在系统设置里一键移除。
+在二手平台花十几块钱买 Google TV 遥控器，大概率会撞上全网劝退的 `A0 / FW 26.7-GLOBAL` 批次。连上 macOS 26.2 后，语音麦能通，但所有按键一片死寂。我们顺着系统日志一路破案，挖出了 4 个有意思的小真相：
 
-## 开源协议与致谢
+1. **按键在 1 毫秒内已经到了，只是系统给它打了码。** macOS 26.2 和 `26.7` 固件卡在加密死锁里，又把遥控器发来的 1 字节短包直接扔掉，普通 App 什么都收不到。但往底层翻一层蓝牙实时日志，就会发现每次按键都在 0–1 毫秒内送达了，只是默认被遮成了 `<private>`。于是我们内置了一份 59 行、只针对蓝牙且绝不写硬盘的纯内存开关，揭开遮罩后再用 150 毫秒窗口把偶尔倒序的两行日志配对，零花钱找回全部按键（一旦原生通道恢复，它会自动退让，不会连按两次）。
+2. **长按音量键为什么滚不动？因为遥控器每 0.3 秒偷偷松手一次。** 逐毫秒抓时间戳才发现，长按 `26.7` 侧键时硬件根本没一直按住，而是循环发「按 165 毫秒 + 松 135 毫秒」的脉冲。常见 180 毫秒的连发延迟永远赶在触发前就被打断了。我们把首步滚动调到 120 像素、连滚起步压到 90 毫秒，并把滚轮坐标直接绑在当前鼠标位置，侧键立刻变成顺滑滚轮。
+3. **语音键为什么唤不醒豆包？因为豆包会认左手还是右手。** 发送普通 Option 键时豆包毫无反应。翻苹果 IOKit 定义才确认，豆包严格校验按下的是左手 Option 还是右手 Option 的硬件标记位。补全左右手硬件位后，顺手做了本地只读检测，点一下按钮就能和豆包当前热键自动保持一致。
+4. **电源键为什么神秘消失？因为它刚好撞上了编号 `0x01`。** 原生蓝牙数据包开头经常带一个编号字节 `0x01`，常规代码会顺手把首字节切掉。巧的是 `26.7` 电源键本身的数据刚好也是 `0x01`，在纯数据日志通道里直接被一刀切没了。把两条解析通道拆开后，一键锁屏马上回来。
 
-- **CastRemote 应用源码**：遵循 [MIT License](LICENSE)。
-- **上游与灵感致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）演进，并感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）与 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志兜底思路受社区 **kkMic** 讨论启发。完整声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- **虚拟音频驱动协议边界**：`vRemoteDriver.driver` 由用户在本地通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 生成，继续遵循 **GNU GPL v3**；本仓库不包含任何已编译的驱动二进制文件。
+<details>
+<summary>查看底层技术细节、字节对照与架构图（给硬核开发者）</summary>
+
+```mermaid
+flowchart LR
+    Remote["Chromecast G9N9N (FW 26.7)"] -->|ATVV BLE 语音| BLE["BLEBridge + ADPCMDecoder"]
+    BLE -->|16kHz PCM| Pipe["AudioPipe (独立麦自动切换)"]
+    Pipe -->|vRemoteDr 2ch| Voice["豆包 / 系统听写 / Typeless / Superwhisper"]
+
+    Remote -->|BLE GATT Report #1| Stack["bluetoothd + BTLEServer"]
+    Stack -->|原生 HID 可用| IOHID["ChromecastRemoteHIDBridge"]
+    Stack -->|macOS 26.2 丢弃短包| Log["ChromecastBTLEServerLogMonitor"]
+    Log -->|150ms 双向对称缓冲| IOHID
+    IOHID -->|CGEvent + 绑定鼠标坐标| Scroll["ContinuousScrollSession & 按键事件"]
+    IOHID -->|NSWorkspace| Apps["内置一键打开 App"]
+```
+
+| 模块 | 关键参数与实现 | 源码位置 |
+| --- | --- | --- |
+| 纯内存蓝牙描述文件 | 59 行，仅 `com.apple.bluetooth`，开启 `Enable-Private-Data` 与 `Debug`，无 `Persist` 写盘 | [`Profiles/CastRemote-Bluetooth-Logging.mobileconfig`](Profiles/CastRemote-Bluetooth-Logging.mobileconfig) |
+| 双向乱序日志归属 | 150ms 对称窗口关联 `bluetoothd` GATT 分发与 `BTLEServer` Report #1，按已保存 UUID 过滤 | [`Sources/CastRemote/ChromecastBTLEServerLogMonitor.swift`](Sources/CastRemote/ChromecastBTLEServerLogMonitor.swift) |
+| 电源键 `0x01` 保护 | `BTLEServer` 路径保留原始 payload，仅原生 `IOHID` 回调去 Report ID 前缀 | [`Sources/CastRemote/ChromecastRemoteHIDBridge.swift`](Sources/CastRemote/ChromecastRemoteHIDBridge.swift) |
+| 165ms 脉冲平滑连滚 | `120px` 首步、`90ms` 起步、`32px / 25ms`（约 40Hz）、`event.location = cursorLocation`、10 秒超时与一键反转 | [`Sources/CastRemote/RemoteMappingSupport.swift`](Sources/CastRemote/RemoteMappingSupport.swift) |
+| 左右修饰键硬件位 | `IOLLEvent.h` 侧位掩码（左 ⌥ `0x3A / 0x80020`，右 ⌥ `0x3D / 0x80040`），5 套语音预设 + 豆包一键对齐 | [`Sources/CastRemote/InputTrigger.swift`](Sources/CastRemote/InputTrigger.swift) |
+| 独立麦自动切换 | 仅按下语音键时切默认输入到 `vRemoteDr 2ch`，松手自动恢复（AirPods 断连自动回退内置麦） | [`Sources/CastRemote/AudioPipe.swift`](Sources/CastRemote/AudioPipe.swift) |
+| 休眠自动重连 | 保持 CoreBluetooth pending connect 持久等待，同时并行扫描并在连上后停扫 | [`Sources/CastRemote/BLEBridge.swift`](Sources/CastRemote/BLEBridge.swift) |
+
+</details>
+
+## 永久免费开源与支持作者
+
+CastRemote 的全部代码与 macOS 安装包**永久基于 MIT 协议免费开源**，不收订阅费、不插广告、不连网。
+
+如果它帮你在抽屉里救活了一只 15 块钱的吃灰遥控器，欢迎随手点个 Star，或者通过 **`$0+` 随喜支持** 请我喝杯咖啡：
+
+- 点亮右上角 **Star**，让更多买到 `26.7` 遥控器的朋友搜到它。
+- 请作者喝杯咖啡：[GitHub Sponsors](https://github.com/sponsors/cassieliang6709) <!-- 公开前可按需在此补充 Gumroad ($0+ 随喜) 或爱发电链接 -->
+
+## 致谢与协议
+
+- **CastRemote 应用本体**：[MIT License](LICENSE)。
+- **上游与社区致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）演进，感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）及 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志思路受社区 **kkMic** 讨论启发。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **虚拟音频驱动边界**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 生成，继续遵循 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。

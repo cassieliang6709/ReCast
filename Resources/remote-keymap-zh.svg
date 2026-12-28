@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="680" viewBox="0 0 1200 680"
+     role="img" aria-labelledby="title desc">
+  <title id="title">CastRemote Vibe Coding 遥控器键位示意图</title>
+  <desc id="desc">Chromecast 语音遥控器在 CastRemote 中的 Vibe Coding 默认键位图：语音输入、方向键、OK 回车发送、静音退格、Home 切应用、侧键连滚、三键直达常用 App 与电源锁屏。</desc>
+
+  <defs>
+    <linearGradient id="remoteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFEFF4"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .font-sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif; }
+      .header-title { font-size: 22px; font-weight: 600; fill: #1D1D1F; }
+      .header-sub { font-size: 16px; font-weight: 500; fill: #6E6E73; }
+      .label-title { font-size: 20px; font-weight: 600; fill: #1D1D1F; }
+      .label-title-accent { font-size: 20px; font-weight: 650; fill: #1F7A4D; }
+      .label-sub { font-size: 15px; font-weight: 400; fill: #6E6E73; }
+      .footer-note { font-size: 15px; font-weight: 450; fill: #86868B; }
+      .pill-text { font-size: 14px; font-weight: 700; fill: #3A3A3C; }
+      .rocker-text { font-size: 15px; font-weight: 700; fill: #6E6E73; }
+      .leader { fill: none; stroke: #C7C7CC; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+      .leader-accent { fill: none; stroke: #2E8B57; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="16" y="16" width="1168" height="648" rx="24" fill="#F8F8FA" stroke="#E5E5EA" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="56" y="64" class="font-sans header-title">CastRemote · Vibe Coding 默认键位</text>
+  <text x="1144" y="64" text-anchor="end" class="font-sans header-sub">Chromecast 语音遥控器（G9N9N）</text>
+  <line x1="56" y1="84" x2="1144" y2="84" stroke="#EAEAEF" stroke-width="1"/>
+
+  <!-- Side Volume Rocker (+ / -) -->
+  <g id="volume-rocker">
+    <rect x="684" y="204" width="24" height="92" rx="12" fill="#EFEFF4" stroke="#D1D1D6" stroke-width="1.5"/>
+    <line x1="686" y1="250" x2="706" y2="250" stroke="#D1D1D6" stroke-width="1.2"/>
+    <text x="696" y="233" text-anchor="middle" class="font-sans rocker-text">+</text>
+    <text x="696" y="279" text-anchor="middle" class="font-sans rocker-text">−</text>
+  </g>
+
+  <!-- Remote Body -->
+  <g id="remote-body" filter="url(#softShadow)">
+    <rect x="512" y="106" width="176" height="504" rx="88" fill="url(#remoteBody)" stroke="#D1D1D6" stroke-width="1.5"/>
+  </g>
+
+  <!-- Remote Face Controls -->
+  <g id="remote-controls">
+    <!-- D-Pad Ring + Center OK -->
+    <circle cx="600" cy="192" r="60" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M594 148 L600 142 L606 148" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M594 236 L600 242 L606 236" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M556 186 L550 192 L556 198" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M644 186 L650 192 L644 198" fill="none" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="600" cy="192" r="25" fill="#FFFFFF" stroke="#D1D1D6" stroke-width="1.5"/>
+
+    <!-- Row 2: Back (left) + Voice (right, highlighted) -->
+    <circle cx="564" cy="314" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M567 307 L559 314 L567 321" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <circle cx="636" cy="314" r="23" fill="#2E8B57" stroke="#257247" stroke-width="1.5"/>
+    <!-- Mic icon -->
+    <rect x="632" y="303" width="8" height="13" rx="4" fill="#FFFFFF"/>
+    <path d="M628 314 C628 319.5 631.6 323 636 323 C640.4 323 644 319.5 644 314" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <line x1="636" y1="323" x2="636" y2="327" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Row 3: Home (left) + Mute (right) -->
+    <circle cx="564" cy="392" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M555 392 L564 384 L573 392 M558 391 L558 400 L570 400 L570 391" fill="none" stroke="#48484A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <circle cx="636" cy="392" r="23" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M627 389 L631 389 L636 385 L636 399 L631 395 L627 395 Z" fill="none" stroke="#48484A" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="640" y1="388" x2="646" y2="396" stroke="#48484A" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="646" y1="388" x2="640" y2="396" stroke="#48484A" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- Row 4: YouTube (left) + Netflix (right) -->
+    <rect x="536" y="451" width="56" height="34" rx="17" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <text x="564" y="473" text-anchor="middle" class="font-sans pill-text">YT</text>
+
+    <rect x="608" y="451" width="56" height="34" rx="17" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <text x="636" y="473" text-anchor="middle" class="font-sans pill-text">NF</text>
+
+    <!-- Row 5: Power (left) + Input (right) -->
+    <circle cx="564" cy="542" r="22" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <path d="M558.5 537.5 A7.5 7.5 0 1 0 569.5 537.5" fill="none" stroke="#48484A" stroke-width="1.9" stroke-linecap="round"/>
+    <line x1="564" y1="533" x2="564" y2="541" stroke="#48484A" stroke-width="1.9" stroke-linecap="round"/>
+
+    <circle cx="636" cy="542" r="22" fill="#F2F2F7" stroke="#DCDCE1" stroke-width="1.5"/>
+    <rect x="628" y="535" width="16" height="13" rx="2.5" fill="none" stroke="#48484A" stroke-width="1.8"/>
+    <path d="M625 542 L635 542 M632 539 L635 542 L632 545" fill="none" stroke="#48484A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Bottom LED dot -->
+    <circle cx="600" cy="590" r="3.5" fill="#C7C7CC"/>
+  </g>
+
+  <!-- LEFT CALLOUTS (5 items) -->
+  <g id="left-callouts">
+    <!-- 1. D-Pad Ring -->
+    <path d="M432 192 L534 192" class="leader"/>
+    <circle cx="534" cy="192" r="4" fill="#8E8E93"/>
+    <text x="416" y="187" text-anchor="end" class="font-sans label-title">方向键（↑ ↓ ← →）</text>
+    <text x="416" y="210" text-anchor="end" class="font-sans label-sub">圆环方向键 · 移动光标、翻历史、切应用选窗口</text>
+
+    <!-- 2. Back -->
+    <path d="M432 314 L535 314" class="leader"/>
+    <circle cx="535" cy="314" r="4" fill="#8E8E93"/>
+    <text x="416" y="309" text-anchor="end" class="font-sans label-title">Escape 返回取消</text>
+    <text x="416" y="332" text-anchor="end" class="font-sans label-sub">返回键 · 关弹窗、取消当前操作</text>
+
+    <!-- 3. Home -->
+    <path d="M432 392 L535 392" class="leader"/>
+    <circle cx="535" cy="392" r="4" fill="#8E8E93"/>
+    <text x="416" y="387" text-anchor="end" class="font-sans label-title">切换应用（⌘Tab）</text>
+    <text x="416" y="410" text-anchor="end" class="font-sans label-sub">Home 键 · 点按呼出，配合左右方向键选窗口</text>
+
+    <!-- 4. YouTube -->
+    <path d="M432 468 L530 468" class="leader"/>
+    <circle cx="530" cy="468" r="4" fill="#8E8E93"/>
+    <text x="416" y="463" text-anchor="end" class="font-sans label-title">一键切 Chrome</text>
+    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube 键 · 应用 1（界面内可换 Cursor / 任意 App）</text>
+
+    <!-- 5. Power -->
+    <path d="M432 542 L536 542" class="leader"/>
+    <circle cx="536" cy="542" r="4" fill="#8E8E93"/>
+    <text x="416" y="537" text-anchor="end" class="font-sans label-title">锁屏（⌃⌘Q）</text>
+    <text x="416" y="560" text-anchor="end" class="font-sans label-sub">电源键 · 离开座位一键锁屏</text>
+  </g>
+
+  <!-- RIGHT CALLOUTS (6 items) -->
+  <g id="right-callouts">
+    <!-- 1. Center OK -->
+    <path d="M622 178 L718 150 L768 150" class="leader"/>
+    <circle cx="622" cy="178" r="4" fill="#8E8E93"/>
+    <text x="784" y="145" class="font-sans label-title">回车发送（Return）</text>
+    <text x="784" y="168" class="font-sans label-sub">中间 OK 键 · 说完直接提交给 AI 或确认</text>
+
+    <!-- 2. Side Volume Rocker -->
+    <path d="M714 246 L768 246" class="leader"/>
+    <circle cx="714" cy="246" r="4" fill="#8E8E93"/>
+    <text x="784" y="241" class="font-sans label-title">侧键丝滑连滚</text>
+    <text x="784" y="264" class="font-sans label-sub">侧面音量 +/− · 专为 26.7 脉冲调优，看长代码不卡</text>
+
+    <!-- 3. Voice (highlighted) -->
+    <path d="M663 314 L722 330 L768 330" class="leader-accent"/>
+    <circle cx="663" cy="314" r="4.5" fill="#2E8B57"/>
+    <text x="784" y="325" class="font-sans label-title-accent">语音输入（自动切麦）</text>
+    <text x="784" y="348" class="font-sans label-sub">语音键 · 豆包 / 系统听写 / Typeless / Superwhisper</text>
+
+    <!-- 4. Mute -->
+    <path d="M663 392 L722 408 L768 408" class="leader"/>
+    <circle cx="663" cy="392" r="4" fill="#8E8E93"/>
+    <text x="784" y="403" class="font-sans label-title">退格删除（Delete）</text>
+    <text x="784" y="426" class="font-sans label-sub">静音键 · 说错词随时一按删掉</text>
+
+    <!-- 5. Netflix -->
+    <path d="M668 468 L722 484 L768 484" class="leader"/>
+    <circle cx="668" cy="468" r="4" fill="#8E8E93"/>
+    <text x="784" y="479" class="font-sans label-title">一键切 微信</text>
+    <text x="784" y="502" class="font-sans label-sub">Netflix 键 · 应用 2（界面内可换 VS Code / 任意 App）</text>
+
+    <!-- 6. Input -->
+    <path d="M663 542 L722 558 L768 558" class="leader"/>
+    <circle cx="663" cy="542" r="4" fill="#8E8E93"/>
+    <text x="784" y="553" class="font-sans label-title">一键切 Obsidian</text>
+    <text x="784" y="576" class="font-sans label-sub">信源键 · 应用 3（界面内可换 Terminal / 任意 App）</text>
+  </g>
+
+  <!-- Footer -->
+  <line x1="56" y1="618" x2="1144" y2="618" stroke="#EAEAEF" stroke-width="1"/>
+  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">全部按键支持在 CastRemote 界面内自由改绑 · 单 App 开箱即用，无需额外热键脚本</text>
+</svg>
