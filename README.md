@@ -55,7 +55,8 @@ cd ReCast
 # Build the signed app and distributable DMG into dist/
 ./Scripts/build-dmg.sh
 
-# Or install straight into ~/Applications/CastRemote.app
+# Or build the app and install it into ~/Applications/CastRemote.app
+./Scripts/package-app.sh
 ./Scripts/install-app.sh
 ```
 

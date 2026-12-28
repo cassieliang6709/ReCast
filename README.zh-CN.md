@@ -55,7 +55,8 @@ cd ReCast
 # 编译签名版 App 并生成 dist/CastRemote-1.0.0.dmg
 ./Scripts/build-dmg.sh
 
-# 或直接安装到 ~/Applications/CastRemote.app
+# 或编译后直接安装到 ~/Applications/CastRemote.app
+./Scripts/package-app.sh
 ./Scripts/install-app.sh
 ```
 
