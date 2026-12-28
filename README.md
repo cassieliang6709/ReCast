@@ -1,8 +1,8 @@
 <div align="center">
 
-# CastRemote
+# ReCast
 
-**Turn a $3 Chromecast TV remote into a couch-mode Mac coding controller.**
+**Turn a $1.50–$2 Chromecast TV remote into a couch-mode Mac coding controller.**
 
 Press to dictate, tap OK to send, hold the side rocker to scroll long code, switch apps in one tap — even on the "dead" `26.7` firmware, rescued for $0.
 
@@ -15,27 +15,27 @@ Press to dictate, tap OK to send, hold the side rocker to scroll long code, swit
 </div>
 
 <p align="center">
-  <img src="./Resources/remote-keymap.svg" width="100%" alt="CastRemote Vibe Coding keymap showing Chromecast Voice Remote buttons mapped to voice input, Enter, Backspace, App Switcher, smooth continuous scroll, quick app launchers, and Lock Screen">
+  <img src="./Resources/remote-keymap.svg" width="100%" alt="ReCast Vibe Coding keymap showing Chromecast Voice Remote buttons mapped to voice input, Enter, Backspace, App Switcher, smooth continuous scroll, quick app launchers, and Lock Screen">
 </p>
 
 <!--
 10-second handheld demo GIF slot:
-1. 0–3s: Press Voice button -> dictate a prompt into Cursor/Terminal -> mic auto-switches and returns to MacBook mic
+1. 0–3s: Press Voice button -> dictate a prompt into Codex/Terminal -> mic auto-switches and returns to MacBook mic
 2. 3–6s: Hold side Volume +/- rocker -> smooth continuous scrolling through long code
 3. 6–10s: Tap YouTube/Netflix/Input -> instant switch between Chrome, WeChat, and Obsidian
 Save as Resources/demo.gif and place above the keymap image.
 -->
 
-## Why People Use CastRemote
+## Why People Use ReCast
 
 1. Lean back and code by voice. Hold the mic button to speak, tap OK to send the prompt, tap Mute to delete mistakes, and hold the side volume rocker to scroll through long files.
-2. Your AirPods and MacBook mic stay untouched when idle. CastRemote switches macOS input to the remote only for the seconds you talk, then restores your previous mic automatically.
-3. Rescues the $3 `FW 26.7` Chromecast remote that macOS 26.2 leaves dead — with zero paid drivers, zero OS downgrade, and automatic wake-from-sleep reconnect.
-4. One standalone app, zero network calls. Pick any macOS `.app` (Cursor, VS Code, Terminal, Chrome, WeChat, Obsidian) right inside the UI, with built-in presets for Apple Dictation, Doubao IME, Typeless, Superwhisper, and custom shortcuts. Also supports X6-Remote.
+2. Your AirPods and MacBook mic stay untouched when idle. ReCast switches macOS input to the remote only for the seconds you talk, then restores your previous mic automatically.
+3. Rescues the $1.50–$2 `FW 26.7` Chromecast remote that macOS 26.2 leaves dead — with zero paid drivers, zero OS downgrade, and automatic wake-from-sleep reconnect.
+4. One standalone app, zero network calls. Pick any macOS `.app` (Codex, VS Code, Terminal, Chrome, WeChat, Obsidian) right inside the UI, with built-in presets for Apple Dictation, Doubao IME, Typeless, Superwhisper, and custom shortcuts. Also supports X6-Remote.
 
 ## Get Started in 3 Steps
 
-1. **Download and drag to Applications.** Grab `CastRemote.dmg` from [GitHub Releases](https://github.com/cassieliang6709/cast-remote/releases), drag **CastRemote** into `/Applications`, and launch it.
+1. **Download and drag to Applications.** Grab `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it.
 2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to unlock the memory-only Bluetooth switch.
 3. **Pick up the remote and talk.** Press the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
 
@@ -47,8 +47,8 @@ Save as Resources/demo.gif and place above the keymap image.
 Requirements: macOS 12.0+ (verified on Apple Silicon macOS 26.2) and Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/cassieliang6709/cast-remote.git
-cd cast-remote
+git clone https://github.com/cassieliang6709/ReCast.git
+cd ReCast
 
 # Build the signed app and distributable DMG into dist/
 ./Scripts/build-dmg.sh
@@ -75,7 +75,7 @@ swift build --disable-sandbox
 
 </details>
 
-## How We Rescued the "Hopeless" $3 `FW 26.7` Remote for $0
+## How We Rescued the "Hopeless" $1.50–$2 `FW 26.7` Remote for $0
 
 Buy a cheap second-hand Chromecast with Google TV remote and there is a good chance you land on the `A0 / FW 26.7-GLOBAL` revision. On macOS 26.2, voice audio connects over Bluetooth, while every single button appears dead. Digging through live Bluetooth logs turned up four small, concrete surprises:
 
@@ -115,9 +115,9 @@ flowchart LR
 
 ## Free Forever & Support
 
-CastRemote's source code and macOS releases are **free and open-source under the MIT License** — no subscriptions, no lock-in, no telemetry.
+ReCast's source code and macOS releases are **free and open-source under the MIT License** — no subscriptions, no lock-in, no telemetry.
 
-If CastRemote rescued a $3 remote from your drawer and made couch coding fun:
+If ReCast rescued a $1.50–$2 remote from your drawer and made couch coding fun:
 
 - **Star this repository** so more people stuck with `FW 26.7` remotes can find it.
 - **Open an issue** if you run into another firmware revision, voice app, or macOS quirk.
@@ -126,13 +126,13 @@ If CastRemote rescued a $3 remote from your drawer and made couch coding fun:
 <summary>Buy Me a Coffee (WeChat Pay / 微信赞赏)</summary>
 
 <p align="center">
-  <img src="./Resources/wechat-reward.jpg" alt="WeChat Pay tip QR code for CastRemote" width="200" />
+  <img src="./Resources/wechat-reward.jpg" alt="WeChat Pay tip QR code for ReCast" width="200" />
 </p>
 
 </details>
 
 ## Acknowledgements & License
 
-- **CastRemote app**: [MIT License](LICENSE).
+- **ReCast app**: [MIT License](LICENSE).
 - **Standing on great open-source work**: Adapted from [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter) (MIT), [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao) (MIT), [b0o/ATVVoice](https://github.com/b0o/ATVVoice) (MIT), and the Google Voice over BLE v1.0 specification. The memory-only Bluetooth logging profile approach was inspired by community diagnostic work around **kkMic**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Virtual audio driver boundary**: `vRemoteDriver.driver` is generated locally from [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 via [`Driver/build-driver.sh`](Driver/build-driver.sh) and remains **GNU GPL v3**; no compiled driver binaries are distributed in this repo.

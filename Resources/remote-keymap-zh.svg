@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="1200" height="680" viewBox="0 0 1200 680"
      role="img" aria-labelledby="title desc">
-  <title id="title">CastRemote Vibe Coding 遥控器键位示意图</title>
-  <desc id="desc">Chromecast 语音遥控器在 CastRemote 中的 Vibe Coding 默认键位图：语音输入、方向键、OK 回车发送、静音退格、Home 切应用、侧键连滚、三键直达常用 App 与电源锁屏。</desc>
+  <title id="title">ReCast Vibe Coding 遥控器键位示意图</title>
+  <desc id="desc">Chromecast 语音遥控器在 ReCast 中的 Vibe Coding 默认键位图：语音输入、方向键、OK 回车发送、静音退格、Home 切应用、侧键连滚、三键直达常用 App 与电源锁屏。</desc>
 
   <defs>
     <linearGradient id="remoteBody" x1="0" y1="0" x2="0" y2="1">
@@ -31,7 +31,7 @@
   <rect x="16" y="16" width="1168" height="648" rx="24" fill="#F8F8FA" stroke="#E5E5EA" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="56" y="64" class="font-sans header-title">CastRemote · Vibe Coding 默认键位</text>
+  <text x="56" y="64" class="font-sans header-title">ReCast · Vibe Coding 默认键位</text>
   <text x="1144" y="64" text-anchor="end" class="font-sans header-sub">Chromecast 语音遥控器（G9N9N）</text>
   <line x1="56" y1="84" x2="1144" y2="84" stroke="#EAEAEF" stroke-width="1"/>
 
@@ -121,7 +121,7 @@
     <path d="M432 468 L530 468" class="leader"/>
     <circle cx="530" cy="468" r="4" fill="#8E8E93"/>
     <text x="416" y="463" text-anchor="end" class="font-sans label-title">一键切 Chrome</text>
-    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube 键 · 应用 1（界面内可换 Cursor / 任意 App）</text>
+    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube 键 · 应用 1（界面内可换 Codex / 任意 App）</text>
 
     <!-- 5. Power -->
     <path d="M432 542 L536 542" class="leader"/>
@@ -171,5 +171,5 @@
 
   <!-- Footer -->
   <line x1="56" y1="618" x2="1144" y2="618" stroke="#EAEAEF" stroke-width="1"/>
-  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">全部按键支持在 CastRemote 界面内自由改绑 · 单 App 开箱即用，无需额外热键脚本</text>
+  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">全部按键支持在 ReCast 界面内自由改绑 · 单 App 开箱即用，无需额外热键脚本</text>
 </svg>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="1200" height="680" viewBox="0 0 1200 680"
      role="img" aria-labelledby="title desc">
-  <title id="title">CastRemote Vibe Coding Keymap for Chromecast Voice Remote</title>
+  <title id="title">ReCast Vibe Coding Keymap for Chromecast Voice Remote</title>
   <desc id="desc">Visual keymap showing how each button on the Chromecast Voice Remote maps to voice coding, navigation, continuous scrolling, app switching, and quick app launch on macOS.</desc>
 
   <defs>
@@ -31,7 +31,7 @@
   <rect x="16" y="16" width="1168" height="648" rx="24" fill="#F8F8FA" stroke="#E5E5EA" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="56" y="64" class="font-sans header-title">CastRemote · Vibe Coding Preset</text>
+  <text x="56" y="64" class="font-sans header-title">ReCast · Vibe Coding Preset</text>
   <text x="1144" y="64" text-anchor="end" class="font-sans header-sub">Chromecast Voice Remote (G9N9N)</text>
   <line x1="56" y1="84" x2="1144" y2="84" stroke="#EAEAEF" stroke-width="1"/>
 
@@ -121,7 +121,7 @@
     <path d="M432 468 L530 468" class="leader"/>
     <circle cx="530" cy="468" r="4" fill="#8E8E93"/>
     <text x="416" y="463" text-anchor="end" class="font-sans label-title">Open Chrome</text>
-    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube key · Quick App 1 (swap to Cursor / any .app)</text>
+    <text x="416" y="486" text-anchor="end" class="font-sans label-sub">YouTube key · Quick App 1 (swap to Codex / any .app)</text>
 
     <!-- 5. Power -->
     <path d="M432 542 L536 542" class="leader"/>
@@ -171,5 +171,5 @@
 
   <!-- Footer -->
   <line x1="56" y1="618" x2="1144" y2="618" stroke="#EAEAEF" stroke-width="1"/>
-  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">All buttons are remappable inside CastRemote · No extra hotkey daemon required</text>
+  <text x="600" y="646" text-anchor="middle" class="font-sans footer-note">All buttons are remappable inside ReCast · No extra hotkey daemon required</text>
 </svg>

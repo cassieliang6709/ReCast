@@ -1,8 +1,8 @@
 <div align="center">
 
-# CastRemote
+# ReCast
 
-**把 15 块钱的 Chromecast 电视遥控器，变成 Mac 躺平写代码手柄。**
+**把 ¥10–15 块钱的 Chromecast 电视遥控器，变成 Mac 躺平写代码手柄。**
 
 按住说话出字、OK 回车发送、侧键丝滑滚代码、一键切 App —— 连全网劝退的 `26.7` 固件也能零花钱救活。
 
@@ -15,7 +15,7 @@
 </div>
 
 <p align="center">
-  <img src="./Resources/remote-keymap-zh.svg" width="100%" alt="CastRemote Vibe Coding 遥控器默认键位图：语音输入、回车发送、退格删除、切换应用、侧键连滚、一键切 Chrome 微信 Obsidian 与锁屏">
+  <img src="./Resources/remote-keymap-zh.svg" width="100%" alt="ReCast Vibe Coding 遥控器默认键位图：语音输入、回车发送、退格删除、切换应用、侧键连滚、一键切 Chrome 微信 Obsidian 与锁屏">
 </p>
 
 <!--
@@ -30,12 +30,12 @@
 
 1. 窝在椅子上就能用语音写代码。按住麦克风键说话，点中间 OK 直接回车发给 AI，说错了按静音键删掉，看长代码按住侧面音量键顺滑滚动。
 2. 平时绝不抢你的 AirPods 和 MacBook 麦克风。闲着的时候完全不碰系统音频输入，只有按遥控器说话的那几秒才切过去，松手立刻还回来。
-3. 零花钱救活全网劝退的 15 元 `26.7` 遥控器。不用买付费第三方驱动，也不用折腾系统降级，合盖休眠醒来还会自动重连。
-4. 单个 App 开箱即用，零联网、零统计。Chrome、微信、Obsidian、Cursor 在界面里直接选，不用另装任何热键脚本；豆包输入法、macOS 系统听写、Typeless、Superwhisper 都配好了预设，同时也兼容 X6 遥控器。
+3. 零花钱救活全网劝退的 ¥10–15 `26.7` 遥控器。不用买付费第三方驱动，也不用折腾系统降级，合盖休眠醒来还会自动重连。
+4. 单个 App 开箱即用，零联网、零统计。Chrome、微信、Obsidian、Codex 在界面里直接选，不用另装任何热键脚本；豆包输入法、macOS 系统听写、Typeless、Superwhisper 都配好了预设，同时也兼容 X6 遥控器。
 
 ## 3 步用起来
 
-1. **下载拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/cast-remote/releases) 下载 `CastRemote.dmg`，把 **CastRemote** 拖进「应用程序」打开。
+1. **下载拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases) 下载 `CastRemote-1.0.0.dmg`，把应用拖进「应用程序」打开。
 2. **点一下预设并授予权限。** 在「遥控器」页点 **Vibe Coding 预设**，按提示勾上蓝牙、辅助功能和输入监控权限。如果你手里是 `26.7` 固件且按键没反应，切到「语音与系统」点一下 **安装描述文件** 即可打开纯内存蓝牙开关。
 3. **拿起遥控器开说。** 按住语音键说句话，按 OK 发送，按住侧面音量键滚一下页面试试。
 
@@ -47,8 +47,8 @@
 环境要求：macOS 12.0+（已在 Apple Silicon macOS 26.2 实机验证）和 Xcode Command Line Tools（`xcode-select --install`）。
 
 ```bash
-git clone https://github.com/cassieliang6709/cast-remote.git
-cd cast-remote
+git clone https://github.com/cassieliang6709/ReCast.git
+cd ReCast
 
 # 编译签名版 App 并生成 dist/CastRemote-1.0.0.dmg
 ./Scripts/build-dmg.sh
@@ -75,7 +75,7 @@ swift build --disable-sandbox
 
 </details>
 
-## 一只 15 块钱的「废品」遥控器，是怎么被零花钱救活的？
+## 一只 ¥10–15 的「废品」遥控器，是怎么被零花钱救活的？
 
 在二手平台花十几块钱买 Google TV 遥控器，大概率会撞上全网劝退的 `A0 / FW 26.7-GLOBAL` 批次。连上 macOS 26.2 后，语音麦能通，但所有按键一片死寂。我们顺着系统日志一路破案，挖出了 4 个有意思的小真相：
 
@@ -117,7 +117,7 @@ flowchart LR
 
 代码与安装包**永久基于 MIT 协议免费开源**，不收订阅费、不插广告、不连网。
 
-如果它救活了你抽屉里吃灰的遥控器，欢迎点亮右上角 **Star**，遇到其他固件或系统问题直接提 [Issue](https://github.com/cassieliang6709/cast-remote/issues) 反馈，也可以微信扫码请我喝杯咖啡：
+如果它救活了你抽屉里吃灰的遥控器，欢迎点亮右上角 **Star**，遇到其他固件或系统问题直接提 [Issue](https://github.com/cassieliang6709/ReCast/issues) 反馈，也可以微信扫码请我喝杯咖啡：
 
 <p align="center">
   <img src="./Resources/wechat-reward.jpg" alt="微信赞赏码 · 请我喝杯咖啡" width="220" />
@@ -125,6 +125,6 @@ flowchart LR
 
 ## 致谢与协议
 
-- **CastRemote 应用本体**：[MIT License](LICENSE)。
+- **ReCast 应用本体**：[MIT License](LICENSE)。
 - **上游与社区致谢**：基于 [VincentKingHsu/vRemoter](https://github.com/VincentKingHsu/vRemoter)（MIT）演进，感谢 [fanxeon/mi-ao](https://github.com/fanxeon/mi-ao)（MIT）、[b0o/ATVVoice](https://github.com/b0o/ATVVoice)（MIT）及 Google Voice over BLE v1.0 规范；macOS 26.2 纯内存蓝牙日志思路受社区 **kkMic** 讨论启发。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - **虚拟音频驱动边界**：`vRemoteDriver.driver` 由用户通过 [`Driver/build-driver.sh`](Driver/build-driver.sh) 基于本机 [ExistentialAudio/BlackHole](https://github.com/ExistentialAudio/BlackHole) 0.4.1 生成，继续遵循 **GNU GPL v3**；本仓库不包含任何已编译驱动二进制文件。
