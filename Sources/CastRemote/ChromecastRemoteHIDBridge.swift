@@ -57,6 +57,8 @@ final class ChromecastRemoteHIDBridge {
     static let productID = 0x9450
 
     var onConnectionChanged: ((Bool) -> Void)?
+    var onBTLEServerLogRedactedChanged: ((Bool) -> Void)?
+    var onBTLEServerReportObserved: (() -> Void)?
 
     private var manager: IOHIDManager?
     private var activeDevice: IOHIDDevice?
@@ -66,7 +68,11 @@ final class ChromecastRemoteHIDBridge {
 
     init() {
         btleLogMonitor.onReport = { [weak self] report in
+            self?.onBTLEServerReportObserved?()
             self?.handleBTLEServerReport(report)
+        }
+        btleLogMonitor.onRedactedReport = { [weak self] _ in
+            self?.onBTLEServerLogRedactedChanged?(true)
         }
     }
 

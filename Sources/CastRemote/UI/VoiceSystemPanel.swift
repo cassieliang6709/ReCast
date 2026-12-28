@@ -3,6 +3,7 @@ import SwiftUI
 struct VoiceSystemPanel: View {
     @Environment(\.castPalette) private var palette
     @ObservedObject var viewModel: ConsoleViewModel
+    @State private var capturingVoiceShortcut = false
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -20,6 +21,18 @@ struct VoiceSystemPanel: View {
         .onAppear {
             viewModel.refreshPermissions()
             viewModel.refreshDoubaoShortcut()
+            viewModel.refreshBluetoothProfileStatus()
+        }
+        .sheet(isPresented: $capturingVoiceShortcut) {
+            KeyboardShortcutCaptureView(
+                buttonTitle: L10n.text("自定义语音触发快捷键", "Custom Voice Trigger Shortcut"),
+                onCancel: { capturingVoiceShortcut = false },
+                onSave: { shortcut in
+                    viewModel.setCustomVoiceShortcut(shortcut)
+                    capturingVoiceShortcut = false
+                }
+            )
+            .environment(\.castPalette, palette)
         }
     }
 
@@ -29,6 +42,38 @@ struct VoiceSystemPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             CastSectionHeader(L10n.text("语音输入", "Voice Input"))
             CastCard {
+                // Voice tool preset
+                settingsRow(title: L10n.text("语音工具预设", "Voice Tool")) {
+                    Menu {
+                        ForEach(VoiceToolPreset.allCases) { preset in
+                            Button {
+                                viewModel.selectVoiceToolPreset(preset)
+                            } label: {
+                                HStack {
+                                    Text(preset.title)
+                                    if preset == viewModel.voiceToolPreset {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(viewModel.voiceToolPreset.title)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(palette.text)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(palette.surfaceAlt)
+                    )
+                }
+
+                CastRowDivider()
+
                 // Mic mode
                 settingsRow(title: L10n.text("麦克风模式", "Mic Mode")) {
                     CastSegmentedControl(
@@ -48,78 +93,120 @@ struct VoiceSystemPanel: View {
 
                 CastRowDivider()
 
-                // Trigger key + Left/Right Option
+                // Trigger key + Left/Right Option or Custom combo shortcut
                 settingsRow(title: L10n.text("触发键", "Trigger Key")) {
                     HStack(spacing: 8) {
-                        if viewModel.inputTriggerKey == .option {
-                            CastSegmentedControl(
-                                items: [
-                                    (value: ModifierSide.left, title: L10n.text("左", "L")),
-                                    (value: ModifierSide.right, title: L10n.text("右", "R")),
-                                ],
-                                selection: Binding(
-                                    get: { viewModel.optionSide },
-                                    set: { viewModel.setOptionSide($0) }
-                                ),
-                                fontSize: 11.5,
-                                horizontalPadding: 9,
-                                verticalPadding: 4.5
-                            )
-                        }
+                        if let custom = viewModel.customVoiceShortcut,
+                           viewModel.voiceToolPreset == .superwhisper || viewModel.voiceToolPreset == .custom {
+                            Text(custom.label)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundColor(palette.text)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4.5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(palette.surfaceAlt)
+                                )
 
-                        Menu {
-                            ForEach(InputTriggerKey.allCases) { key in
-                                Button {
-                                    viewModel.setInputTriggerKey(key)
-                                } label: {
-                                    HStack {
-                                        Text(key.title)
-                                        if key == viewModel.inputTriggerKey {
-                                            Image(systemName: "checkmark")
+                            Button(L10n.text("重录", "Record")) {
+                                capturingVoiceShortcut = true
+                            }
+                            .buttonStyle(CastButtonStyle(variant: .secondary, compact: true))
+
+                            if viewModel.voiceToolPreset == .custom {
+                                Button(L10n.text("改用修饰键", "Modifier")) {
+                                    viewModel.setCustomVoiceShortcut(nil)
+                                }
+                                .buttonStyle(CastButtonStyle(variant: .subtle, compact: true))
+                            }
+                        } else {
+                            if viewModel.inputTriggerKey != .function {
+                                CastSegmentedControl(
+                                    items: [
+                                        (value: ModifierSide.left, title: L10n.text("左", "L")),
+                                        (value: ModifierSide.right, title: L10n.text("右", "R")),
+                                    ],
+                                    selection: Binding(
+                                        get: { viewModel.optionSide },
+                                        set: { viewModel.setOptionSide($0) }
+                                    ),
+                                    fontSize: 11.5,
+                                    horizontalPadding: 9,
+                                    verticalPadding: 4.5
+                                )
+                            }
+
+                            Menu {
+                                ForEach(InputTriggerKey.allCases) { key in
+                                    Button {
+                                        viewModel.setInputTriggerKey(key)
+                                    } label: {
+                                        HStack {
+                                            Text(key.title)
+                                            if key == viewModel.inputTriggerKey {
+                                                Image(systemName: "checkmark")
+                                            }
                                         }
                                     }
                                 }
+                            } label: {
+                                Text(viewModel.inputTriggerKey.title)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(palette.text)
                             }
-                        } label: {
-                            Text(viewModel.inputTriggerKey.title)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(palette.text)
+                            .menuStyle(.borderlessButton)
+                            .fixedSize()
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(palette.surfaceAlt)
+                            )
+
+                            if viewModel.voiceToolPreset == .custom {
+                                Button(L10n.text("录组合键", "Combo")) {
+                                    capturingVoiceShortcut = true
+                                }
+                                .buttonStyle(CastButtonStyle(variant: .secondary, compact: true))
+                            }
                         }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(palette.surfaceAlt)
-                        )
                     }
                 }
 
-                // Live Doubao alignment badge (hidden silently if absent)
+                // Live Doubao alignment badge + one-click Align button (hidden silently if absent)
                 if let doubao = viewModel.doubaoShortcut {
-                    let matched = doubao.matches(
-                        triggerKey: viewModel.inputTriggerKey,
-                        optionSide: viewModel.optionSide
-                    )
+                    let matched = viewModel.customVoiceShortcut == nil
+                        && doubao.matches(
+                            triggerKey: viewModel.inputTriggerKey,
+                            optionSide: viewModel.optionSide
+                        )
                     CastRowDivider()
                     settingsRow(title: L10n.text("豆包对齐", "Doubao Sync")) {
-                        HStack(spacing: 6) {
-                            CastStatusDot(color: matched ? palette.ok : palette.warn, size: 6)
-                            Text(
-                                matched
-                                    ? L10n.text("与豆包一致", "Matched")
-                                    : L10n.text("豆包当前：", "Doubao: ") + doubao.friendlyLabel
+                        HStack(spacing: 8) {
+                            HStack(spacing: 6) {
+                                CastStatusDot(color: matched ? palette.ok : palette.warn, size: 6)
+                                Text(
+                                    matched
+                                        ? L10n.text("与豆包一致（\(doubao.friendlyLabel)）", "Matched (\(doubao.friendlyLabel))")
+                                        : L10n.text("豆包当前：\(doubao.friendlyLabel)", "Doubao: \(doubao.friendlyLabel)")
+                                )
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundColor(matched ? palette.ok : palette.warn)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule(style: .continuous)
+                                    .fill(matched ? palette.okBg : palette.warnBg)
                             )
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(matched ? palette.ok : palette.warn)
+
+                            if !matched, doubao.mappedTrigger() != nil {
+                                Button(L10n.text("一键对齐", "Align")) {
+                                    viewModel.alignWithDoubaoShortcut()
+                                }
+                                .buttonStyle(CastButtonStyle(variant: .primary, compact: true))
+                            }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(matched ? palette.okBg : palette.warnBg)
-                        )
                     }
                 }
 
@@ -160,6 +247,42 @@ struct VoiceSystemPanel: View {
                     }
                 } else {
                     missingItemsRows
+                }
+
+                CastRowDivider()
+
+                // FW 26.7 Bluetooth short-report profile status & 1-click installer
+                settingsRow(title: L10n.text("26.7 短报告兼容", "FW 26.7 Profile")) {
+                    HStack(spacing: 8) {
+                        HStack(spacing: 5) {
+                            CastStatusDot(color: profileStatusColor, size: 6.5)
+                            Text(profileStatusLabel)
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundColor(profileStatusColor)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(profileStatusBg)
+                        )
+
+                        if viewModel.bluetoothProfileStatus != .nativeHID {
+                            Button(
+                                viewModel.bluetoothProfileStatus == .unlocked
+                                    ? L10n.text("重新安装", "Reinstall")
+                                    : L10n.text("安装描述文件", "Install Profile")
+                            ) {
+                                viewModel.installBluetoothLoggingProfile()
+                            }
+                            .buttonStyle(
+                                CastButtonStyle(
+                                    variant: viewModel.bluetoothProfileStatus == .unlocked ? .subtle : .secondary,
+                                    compact: true
+                                )
+                            )
+                        }
+                    }
                 }
 
                 CastRowDivider()
@@ -260,6 +383,35 @@ struct VoiceSystemPanel: View {
             ))
         }
         return items
+    }
+
+    private var profileStatusColor: Color {
+        switch viewModel.bluetoothProfileStatus {
+        case .nativeHID, .unlocked: return palette.ok
+        case .redacted: return palette.err
+        case .notInstalled: return palette.warn
+        }
+    }
+
+    private var profileStatusBg: Color {
+        switch viewModel.bluetoothProfileStatus {
+        case .nativeHID, .unlocked: return palette.okBg
+        case .redacted: return palette.errBg
+        case .notInstalled: return palette.warnBg
+        }
+    }
+
+    private var profileStatusLabel: String {
+        switch viewModel.bluetoothProfileStatus {
+        case .nativeHID:
+            return L10n.text("原生 HID 就绪", "Native HID")
+        case .unlocked:
+            return L10n.text("已解锁（纯内存）", "Unlocked")
+        case .redacted:
+            return L10n.text("被 <private> 遮蔽", "<private> Redacted")
+        case .notInstalled:
+            return L10n.text("未安装描述文件", "Not Installed")
+        }
     }
 
     // MARK: - Appearance & Config Card

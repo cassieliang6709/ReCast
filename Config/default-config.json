@@ -5,6 +5,8 @@
   "optionSide": "right",
   "uiTheme": "apple",
   "chromecastPeripheralUUID": null,
+  "invertScrollDirection": false,
+  "voiceToolPreset": "doubao",
   "quickApps": [
     { "id": "openApp1", "name": "Chrome", "bundleID": "com.google.Chrome" },
     { "id": "openApp2", "name": "微信", "bundleID": "com.tencent.xinWeChat" },

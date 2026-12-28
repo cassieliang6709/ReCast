@@ -393,18 +393,21 @@ final class ContinuousScrollSession {
 
     static let shared = ContinuousScrollSession()
 
-    /// 按下瞬间的单步滚动像素数。
-    static let initialStepPixels: Int32 = 48
-    /// 按住超过该时间后开始连续平滑滚动，避免短按过冲。
-    static let repeatDelay: TimeInterval = 0.18
+    /// 按下瞬间的单步滚动像素数（约 5–6 行，点按一下也有清晰明显的滚动反馈）。
+    static let initialStepPixels: Int32 = 120
+    /// 按住超过该时间后开始连续平滑滚动。
+    /// Chromecast 遥控器（FW 26.7）按住侧面音量键时，硬件每 300ms 发一次
+    /// 165ms DOWN / 135ms UP 脉冲；90ms 起步延迟可确保每个脉冲内都触发连发。
+    static let repeatDelay: TimeInterval = 0.09
     /// 连续滚动间隔（约 40Hz）。
     static let repeatInterval: TimeInterval = 0.025
-    /// 连续滚动每帧像素数（20 / 0.025 = 800 px/s）。
-    static let repeatStepPixels: Int32 = 20
+    /// 连续滚动每帧像素数（32 / 0.025 = 1280 px/s）。
+    static let repeatStepPixels: Int32 = 32
     /// 安全超时：即使蓝牙松手包丢失，最长也只会滚这么多秒后自动停止。
     static let maxHoldDuration: TimeInterval = 10.0
 
     typealias ScrollEmitter = (Int32) -> Void
+    typealias InvertProvider = () -> Bool
 
     private let initialStepPixels: Int32
     private let repeatDelay: TimeInterval
@@ -412,6 +415,7 @@ final class ContinuousScrollSession {
     private let repeatStepPixels: Int32
     private let maxHoldDuration: TimeInterval
     private let queue: DispatchQueue
+    private let isInverted: InvertProvider
     private let emitter: ScrollEmitter
 
     private var timer: DispatchSourceTimer?
@@ -425,6 +429,7 @@ final class ContinuousScrollSession {
         repeatStepPixels: Int32 = ContinuousScrollSession.repeatStepPixels,
         maxHoldDuration: TimeInterval = ContinuousScrollSession.maxHoldDuration,
         queue: DispatchQueue = .main,
+        isInverted: @escaping InvertProvider = { AppStorage.invertScrollDirection },
         emitter: @escaping ScrollEmitter = ContinuousScrollSession.postCGScrollEvent(deltaPixels:)
     ) {
         self.initialStepPixels = initialStepPixels
@@ -433,17 +438,22 @@ final class ContinuousScrollSession {
         self.repeatStepPixels = repeatStepPixels
         self.maxHoldDuration = maxHoldDuration
         self.queue = queue
+        self.isInverted = isInverted
         self.emitter = emitter
     }
 
     var isScrolling: Bool { activeDirection != nil }
+
+    private func signedMultiplier(for direction: Direction) -> Int32 {
+        isInverted() ? -direction.rawValue : direction.rawValue
+    }
 
     func begin(_ direction: Direction) {
         let start = { [weak self] in
             guard let self else { return }
             self.stopTimerLocked()
             self.activeDirection = direction
-            self.emitter(direction.rawValue * self.initialStepPixels)
+            self.emitter(self.signedMultiplier(for: direction) * self.initialStepPixels)
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(
@@ -453,7 +463,7 @@ final class ContinuousScrollSession {
             )
             timer.setEventHandler { [weak self] in
                 guard let self, self.activeDirection == direction else { return }
-                self.emitter(direction.rawValue * self.repeatStepPixels)
+                self.emitter(self.signedMultiplier(for: direction) * self.repeatStepPixels)
             }
             self.timer = timer
             timer.resume()
@@ -519,6 +529,9 @@ final class ContinuousScrollSession {
             wheel2: 0,
             wheel3: 0
         ) else { return }
+        if let cursorLocation = CGEvent(source: nil)?.location {
+            event.location = cursorLocation
+        }
         event.setIntegerValueField(.eventSourceUserData, value: Key.syntheticMarker)
         event.post(tap: .cghidEventTap)
     }
@@ -648,6 +661,27 @@ final class RemoteMappingStore: ObservableObject {
                 forKey: customPrefix + remote.rawValue + "." + button.id
             )
         }
+        revision += 1
+    }
+
+    func notifyChanged() {
+        revision += 1
+    }
+
+    func applyVibeCodingPreset() {
+        let preset = CastRemoteConfig.vibeCodingPreset
+        if let chromecastMap = preset.mappings[SupportedRemoteID.chromecast.rawValue] {
+            for button in RemoteProfiles.chromecastButtons
+            where button.remappable && !button.voiceControlled {
+                defaults.removeObject(forKey: customPrefix + "chromecast." + button.id)
+                if let raw = chromecastMap[button.id],
+                   let target = RemoteMappingTarget(rawValue: raw) {
+                    defaults.set(target.rawValue, forKey: prefix + "chromecast." + button.id)
+                }
+            }
+        }
+        setEnabled(true, for: .chromecast)
+        AppStorage.separateRemoteMicMode = true
         revision += 1
     }
 }

@@ -277,6 +277,84 @@ final class BTLEServerReportAttributor {
     }
 }
 
+/// Inspects macOS's `com.apple.bluetooth` logging subsystem configuration and
+/// locates the bundled memory-only `.mobileconfig` profile for FW 26.7 remotes.
+enum BluetoothLoggingProfileStatus: Equatable {
+    case nativeHID
+    case unlocked
+    case redacted
+    case notInstalled
+
+    static let subsystemPlistPath =
+        "/Library/Preferences/Logging/Subsystems/com.apple.bluetooth.plist"
+
+    /// Evaluates a parsed `com.apple.bluetooth.plist` dictionary.
+    /// Returns true only when both `Enable-Private-Data` is enabled and
+    /// `Level.Enable` is `"Debug"`.
+    static func isProfileEnabled(in plist: [String: Any]?) -> Bool {
+        guard let defaults = plist?["DEFAULT-OPTIONS"] as? [String: Any] else {
+            return false
+        }
+        let privateEnabled: Bool
+        if let flag = defaults["Enable-Private-Data"] as? Bool {
+            privateEnabled = flag
+        } else if let num = defaults["Enable-Private-Data"] as? NSNumber {
+            privateEnabled = num.boolValue
+        } else {
+            privateEnabled = false
+        }
+        let levelDict = defaults["Level"] as? [String: Any]
+        let enableLevel = (levelDict?["Enable"] as? String)?.lowercased()
+        return privateEnabled && enableLevel == "debug"
+    }
+
+    static func readSystemProfileInstalled(
+        plistPath: String = subsystemPlistPath
+    ) -> Bool {
+        guard let dict = NSDictionary(contentsOfFile: plistPath) as? [String: Any] else {
+            return false
+        }
+        return isProfileEnabled(in: dict)
+    }
+
+    static func detect(
+        nativeHIDConnected: Bool,
+        redactedObserved: Bool,
+        unredactedObserved: Bool,
+        plistPath: String = subsystemPlistPath
+    ) -> BluetoothLoggingProfileStatus {
+        if nativeHIDConnected { return .nativeHID }
+        if unredactedObserved { return .unlocked }
+        if redactedObserved { return .redacted }
+        return readSystemProfileInstalled(plistPath: plistPath) ? .unlocked : .notInstalled
+    }
+
+    static func bundledProfileURL() -> URL? {
+        let fm = FileManager.default
+        let candidates: [URL?] = [
+            Bundle.main.url(
+                forResource: "CastRemote-Bluetooth-Logging",
+                withExtension: "mobileconfig"
+            ),
+            Bundle.main.url(
+                forResource: "CastRemote-Bluetooth-Logging",
+                withExtension: "mobileconfig",
+                subdirectory: "Profiles"
+            ),
+            URL(fileURLWithPath: fm.currentDirectoryPath, isDirectory: true)
+                .appendingPathComponent("Profiles/CastRemote-Bluetooth-Logging.mobileconfig"),
+            Bundle.main.bundleURL.deletingLastPathComponent()
+                .appendingPathComponent("Profiles/CastRemote-Bluetooth-Logging.mobileconfig"),
+        ]
+        for candidate in candidates.compactMap({ $0 })
+            where fm.fileExists(atPath: candidate.path)
+        {
+            return candidate
+        }
+        return nil
+    }
+}
+
 /// Streams `/usr/bin/log stream --level debug --style ndjson` with a narrow
 /// `com.apple.bluetooth` predicate and forwards attributed Report ID #1
 /// payloads on the main queue.
@@ -287,7 +365,7 @@ final class ChromecastBTLEServerLogMonitor {
     private static let queueKey = DispatchSpecificKey<UInt8>()
     private let queue: DispatchQueue = {
         let q = DispatchQueue(
-            label: "local.simaqingfeng.vRemote.btleserver-log",
+            label: "site.liangyue.cast-remote.btleserver-log",
             qos: .userInteractive
         )
         q.setSpecific(key: queueKey, value: 1)
@@ -329,15 +407,23 @@ final class ChromecastBTLEServerLogMonitor {
         uuidLock.unlock()
         guard !alreadySet else { return }
 
-        let path = NSString(
-            string: "~/Library/Application Support/vRemote/chromecast-remote-uuid.txt"
-        ).expandingTildeInPath
-        guard let raw = try? String(contentsOfFile: path, encoding: .utf8),
-              let uuid = UUID(
+        let candidates = [
+            AppStorage.applicationSupportDirectory
+                .appendingPathComponent("chromecast-remote-uuid.txt").path,
+            NSString(
+                string: "~/Library/Application Support/vRemote/chromecast-remote-uuid.txt"
+            ).expandingTildeInPath,
+        ]
+        for path in candidates {
+            if let raw = try? String(contentsOfFile: path, encoding: .utf8),
+               let uuid = UUID(
                 uuidString: raw.trimmingCharacters(in: .whitespacesAndNewlines)
-              )
-        else { return }
-        updateTargetPeripheralUUID(uuid)
+               )
+            {
+                updateTargetPeripheralUUID(uuid)
+                return
+            }
+        }
     }
 
     func start() {

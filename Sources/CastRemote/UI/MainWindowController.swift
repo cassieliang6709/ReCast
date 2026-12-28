@@ -47,6 +47,7 @@ final class DebugWindowController: NSObject, NSWindowDelegate {
         ) { [weak self] _ in
             self?.viewModel.refreshPermissions()
             self?.viewModel.refreshDoubaoShortcut()
+            self?.viewModel.refreshBluetoothProfileStatus()
         }
     }
 
@@ -115,6 +116,26 @@ final class DebugWindowController: NSObject, NSWindowDelegate {
     func updateRemoteLevel(_ db: Double) {
         DispatchQueue.main.async { [weak self] in
             self?.viewModel.remoteLevelDB = db
+        }
+    }
+
+    func updateBluetoothLogStatus(
+        nativeHIDConnected: Bool? = nil,
+        redactedObserved: Bool? = nil,
+        unredactedObserved: Bool? = nil
+    ) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if let nativeHIDConnected {
+                self.viewModel.chromecastNativeHIDConnected = nativeHIDConnected
+            }
+            if let redactedObserved {
+                self.viewModel.btleRedactedObserved = redactedObserved
+            }
+            if let unredactedObserved {
+                self.viewModel.btleUnredactedObserved = unredactedObserved
+            }
+            self.viewModel.refreshBluetoothProfileStatus()
         }
     }
 

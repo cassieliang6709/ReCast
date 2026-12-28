@@ -38,6 +38,9 @@ enum AppStorage {
     static let uiThemeKey = "uiTheme"
     static let savedDefaultInputUIDKey = "savedDefaultInputUID"
     static let separateRemoteMicModeKey = "separateRemoteMicMode"
+    static let invertScrollDirectionKey = "invertScrollDirection"
+    static let voiceToolPresetKey = "voiceToolPreset"
+    static let customVoiceShortcutKey = "customVoiceShortcut"
 
     static let logsDirectory: URL = {
         FileManager.default.homeDirectoryForCurrentUser
@@ -71,6 +74,8 @@ enum AppStorage {
             optionSideKey: ModifierSide.right.rawValue,
             uiThemeKey: UIAppearanceTheme.apple.rawValue,
             separateRemoteMicModeKey: true,
+            invertScrollDirectionKey: false,
+            voiceToolPresetKey: VoiceToolPreset.doubao.rawValue,
         ])
         ensureDirectory(logsDirectory)
         ensureDirectory(applicationSupportDirectory)
@@ -148,6 +153,37 @@ enum AppStorage {
     static var separateRemoteMicMode: Bool {
         get { UserDefaults.standard.bool(forKey: separateRemoteMicModeKey) }
         set { UserDefaults.standard.set(newValue, forKey: separateRemoteMicModeKey) }
+    }
+
+    static var invertScrollDirection: Bool {
+        get { UserDefaults.standard.bool(forKey: invertScrollDirectionKey) }
+        set { UserDefaults.standard.set(newValue, forKey: invertScrollDirectionKey) }
+    }
+
+    static var voiceToolPreset: VoiceToolPreset {
+        get {
+            let raw = UserDefaults.standard.string(forKey: voiceToolPresetKey)
+            return VoiceToolPreset(rawValue: raw ?? "") ?? .doubao
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: voiceToolPresetKey)
+        }
+    }
+
+    static var customVoiceShortcut: RemoteCustomShortcut? {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: customVoiceShortcutKey) else {
+                return nil
+            }
+            return try? JSONDecoder().decode(RemoteCustomShortcut.self, from: data)
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: customVoiceShortcutKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: customVoiceShortcutKey)
+            }
+        }
     }
 
     static func ensureDirectory(_ url: URL) {

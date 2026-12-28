@@ -209,7 +209,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         chromecastHID.onConnectionChanged = { [weak self] connected in
             self?.chromecastHIDConnected = connected
+            self?.debugWindow.updateBluetoothLogStatus(nativeHIDConnected: connected)
             self?.updateStatus()
+        }
+        chromecastHID.onBTLEServerLogRedactedChanged = { [weak self] redacted in
+            self?.debugWindow.updateBluetoothLogStatus(redactedObserved: redacted)
+        }
+        chromecastHID.onBTLEServerReportObserved = { [weak self] in
+            self?.debugWindow.updateBluetoothLogStatus(
+                redactedObserved: false,
+                unredactedObserved: true
+            )
         }
         chromecastBLE.onPeripheralUUIDChanged = { [weak self] uuid in
             self?.chromecastHID.updateKnownPeripheralUUID(uuid)

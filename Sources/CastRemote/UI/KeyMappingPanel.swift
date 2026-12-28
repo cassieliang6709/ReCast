@@ -80,6 +80,13 @@ struct KeyMappingPanel: View {
             .font(.system(size: 11.5))
             .foregroundColor(palette.muted)
 
+            if remote == .chromecast {
+                Button(L10n.text("Vibe Coding 预设", "Vibe Coding")) {
+                    viewModel.applyVibeCodingPreset()
+                }
+                .buttonStyle(CastButtonStyle(variant: .secondary, compact: true))
+            }
+
             Button(L10n.text("重置", "Reset")) {
                 mappingStore.reset(remote)
             }
@@ -125,6 +132,34 @@ struct KeyMappingPanel: View {
                         mappingRow(button)
                     }
                 }
+
+                CastRowDivider()
+
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(palette.muted)
+                        .frame(width: 18)
+
+                    Text(L10n.text("反转滚轮方向", "Invert Scroll Direction"))
+                        .font(.system(size: 13))
+                        .foregroundColor(palette.text)
+
+                    Spacer()
+
+                    Toggle(
+                        "",
+                        isOn: Binding(
+                            get: { viewModel.invertScrollDirection },
+                            set: { viewModel.setInvertScrollDirection($0) }
+                        )
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
             }
         }
     }
@@ -253,41 +288,71 @@ struct KeyMappingPanel: View {
             } else if !button.remappable {
                 tagPill(L10n.text("原生鼠标", "Native Mouse"), tinted: false)
             } else {
-                Menu {
-                    ForEach(availableTargets) { option in
-                        Button {
-                            if option == .custom {
-                                capturingButton = button
-                            } else {
-                                mappingStore.setTarget(option, for: button, remote: remote)
+                HStack(spacing: 6) {
+                    if currentTarget == .openApp1 || currentTarget == .openApp2 || currentTarget == .openApp3 {
+                        Menu {
+                            ForEach(CastRemoteConfigStore.popularQuickApps, id: \.bundleID) { preset in
+                                Button {
+                                    viewModel.updateQuickApp(
+                                        slotID: currentTarget.rawValue,
+                                        name: preset.name,
+                                        bundleID: preset.bundleID
+                                    )
+                                } label: {
+                                    Text(preset.name)
+                                }
+                            }
+                            Divider()
+                            Button(L10n.text("从“应用程序”选择…", "Choose .app…")) {
+                                viewModel.chooseQuickAppFromPanel(slotID: currentTarget.rawValue)
                             }
                         } label: {
-                            HStack {
-                                Text(option.title)
-                                if option == currentTarget {
-                                    Image(systemName: "checkmark")
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(palette.muted)
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help(L10n.text("更换一键打开的应用", "Change quick-launch app"))
+                        .disabled(!enabled)
+                    }
+
+                    Menu {
+                        ForEach(availableTargets) { option in
+                            Button {
+                                if option == .custom {
+                                    capturingButton = button
+                                } else {
+                                    mappingStore.setTarget(option, for: button, remote: remote)
+                                }
+                            } label: {
+                                HStack {
+                                    Text(option.title)
+                                    if option == currentTarget {
+                                        Image(systemName: "checkmark")
+                                    }
                                 }
                             }
                         }
+                    } label: {
+                        Text(currentTitle)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundColor(
+                                currentTarget == .disabled ? palette.muted : palette.text
+                            )
+                            .lineLimit(1)
                     }
-                } label: {
-                    Text(currentTitle)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundColor(
-                            currentTarget == .disabled ? palette.muted : palette.text
-                        )
-                        .lineLimit(1)
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(palette.surfaceAlt)
+                    )
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.55)
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(palette.surfaceAlt)
-                )
-                .disabled(!enabled)
-                .opacity(enabled ? 1 : 0.55)
             }
         }
         .padding(.leading, leadingInset)

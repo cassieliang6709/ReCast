@@ -5,6 +5,7 @@ import CoreBluetooth
 import CoreGraphics
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum MainTab: String, CaseIterable, Identifiable {
     case remote
@@ -99,138 +100,6 @@ enum PermissionKind: String, Identifiable, CaseIterable {
     }
 }
 
-struct DoubaoShortcutStatus: Equatable {
-    let keyCode: Int
-    let display: String
-
-    var friendlyLabel: String {
-        switch keyCode {
-        case 0x3A: return L10n.text("左 ⌥", "Left ⌥")
-        case 0x3D: return L10n.text("右 ⌥", "Right ⌥")
-        case 0x37: return L10n.text("左 ⌘", "Left ⌘")
-        case 0x36: return L10n.text("右 ⌘", "Right ⌘")
-        case 0x3B: return L10n.text("左 ⌃", "Left ⌃")
-        case 0x3E: return L10n.text("右 ⌃", "Right ⌃")
-        case 0x38: return L10n.text("左 ⇧", "Left ⇧")
-        case 0x3C: return L10n.text("右 ⇧", "Right ⇧")
-        case 0x3F: return "Fn"
-        default:
-            let lower = display.lowercased()
-            if lower.contains("rightoption") { return L10n.text("右 ⌥", "Right ⌥") }
-            if lower.contains("leftoption") { return L10n.text("左 ⌥", "Left ⌥") }
-            return display.isEmpty ? "Key \(keyCode)" : display
-        }
-    }
-
-    func matches(triggerKey: InputTriggerKey, optionSide: ModifierSide) -> Bool {
-        guard triggerKey.keyCodes.contains(Int64(keyCode)) else { return false }
-        if triggerKey == .option {
-            switch optionSide {
-            case .left: return keyCode == 0x3A
-            case .right: return keyCode == 0x3D
-            }
-        }
-        return true
-    }
-
-    /// Best-effort read-only reader for Doubao IME's MMKV config archive.
-    /// Returns nil silently if Doubao is not installed or the archive layout differs.
-    static func readCurrent() -> DoubaoShortcutStatus? {
-        let url = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/DoubaoIme/.com.apple.xpc.activityd/com.apple.xpc.activity")
-
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = attrs[.size] as? NSNumber,
-              size.intValue > 64,
-              size.intValue <= 10 * 1024 * 1024,
-              let data = try? Data(contentsOf: url, options: .mappedIfSafe)
-        else { return nil }
-
-        let marker = Data("bplist00".utf8)
-        let trailerPrefix = Data([0, 0, 0, 0, 0, 0])
-        var searchEnd = data.count
-
-        while let startRange = data.range(of: marker, options: .backwards, in: 0..<searchEnd) {
-            let start = startRange.lowerBound
-            let maxEnd = min(data.count, start + 16_384)
-            var scanFrom = start + 8
-
-            while let trailerRange = data.range(of: trailerPrefix, in: scanFrom..<maxEnd) {
-                let trailerStart = trailerRange.lowerBound
-                let candidateEnd = trailerStart + 32
-                if candidateEnd <= data.count {
-                    let offsetSize = data[trailerStart + 6]
-                    let refSize = data[trailerStart + 7]
-                    if (offsetSize == 1 || offsetSize == 2 || offsetSize == 4),
-                       (refSize == 1 || refSize == 2 || refSize == 4) {
-                        let slice = data.subdata(in: start..<candidateEnd)
-                        if let status = parseArchivedPlist(slice) {
-                            return status
-                        }
-                    }
-                }
-                scanFrom = trailerRange.lowerBound + 1
-            }
-
-            if start == 0 { break }
-            searchEnd = start
-        }
-
-        return nil
-    }
-
-    private static func parseArchivedPlist(_ slice: Data) -> DoubaoShortcutStatus? {
-        guard let raw = try? PropertyListSerialization.propertyList(
-            from: slice,
-            options: [],
-            format: nil
-        ) as? [String: Any],
-              let objects = raw["$objects"] as? [Any],
-              let top = raw["$top"] as? [String: Any],
-              let rootUID = top["root"] else {
-            return nil
-        }
-
-        guard let rootIndex = uidIndex(rootUID),
-              rootIndex < objects.count,
-              let rootDict = objects[rootIndex] as? [String: Any],
-              let keyRefs = rootDict["NS.keys"] as? [Any],
-              let valRefs = rootDict["NS.objects"] as? [Any],
-              keyRefs.count == valRefs.count else {
-            return nil
-        }
-
-        var dict: [String: Any] = [:]
-        dict.reserveCapacity(keyRefs.count)
-        for i in 0..<keyRefs.count {
-            guard let kIdx = uidIndex(keyRefs[i]), kIdx < objects.count,
-                  let key = objects[kIdx] as? String,
-                  let vIdx = uidIndex(valRefs[i]), vIdx < objects.count else {
-                continue
-            }
-            dict[key] = objects[vIdx]
-        }
-
-        let keyCode = (dict["asrLongPressShortcutKeyCode"] as? NSNumber)?.intValue
-            ?? (dict["asrShortcutKeyCode"] as? NSNumber)?.intValue
-        let display = (dict["asrLongPressShortcutKeyDisplay"] as? String)
-            ?? (dict["asrShortcutKeyDisplay"] as? String)
-            ?? ""
-
-        guard let keyCode else { return nil }
-        return DoubaoShortcutStatus(keyCode: keyCode, display: display)
-    }
-
-    private static func uidIndex(_ value: Any) -> Int? {
-        // CFKeyedArchiverUID does not expose a public Swift type; parse its stable description.
-        let desc = String(describing: value)
-        guard let marker = desc.range(of: "value = ") else { return nil }
-        let suffix = desc[marker.upperBound...]
-        let digits = suffix.prefix { $0.isNumber }
-        return Int(digits)
-    }
-}
-
 final class ConsoleViewModel: ObservableObject {
     @Published var selectedTab: MainTab = .remote
     @Published var selectedRemote: SupportedRemoteID = .chromecast
@@ -260,8 +129,15 @@ final class ConsoleViewModel: ObservableObject {
     @Published var inputTriggerKey: InputTriggerKey = AppStorage.inputTriggerKey
     @Published var optionSide: ModifierSide = AppStorage.optionSide
     @Published var separateRemoteMicMode: Bool = AppStorage.separateRemoteMicMode
+    @Published var invertScrollDirection: Bool = AppStorage.invertScrollDirection
+    @Published var voiceToolPreset: VoiceToolPreset = AppStorage.voiceToolPreset
+    @Published var customVoiceShortcut: RemoteCustomShortcut? = AppStorage.customVoiceShortcut
     @Published var uiTheme: UIAppearanceTheme = AppStorage.uiTheme
     @Published var doubaoShortcut: DoubaoShortcutStatus?
+    @Published var bluetoothProfileStatus: BluetoothLoggingProfileStatus = .notInstalled
+    @Published var btleRedactedObserved = false
+    @Published var btleUnredactedObserved = false
+    @Published var chromecastNativeHIDConnected = false
 
     @Published var activePermissionSheet: PermissionKind?
 
@@ -343,6 +219,117 @@ final class ConsoleViewModel: ObservableObject {
         onSeparateMicModeChanged?(enabled)
     }
 
+    func setInvertScrollDirection(_ enabled: Bool) {
+        guard invertScrollDirection != enabled else { return }
+        invertScrollDirection = enabled
+        AppStorage.invertScrollDirection = enabled
+        CastRemoteConfigStore.shared.save()
+    }
+
+    func selectVoiceToolPreset(_ preset: VoiceToolPreset) {
+        voiceToolPreset = preset
+        AppStorage.voiceToolPreset = preset
+        if preset != .custom {
+            inputTriggerKey = preset.defaultTriggerKey
+            optionSide = preset.defaultModifierSide
+            AppStorage.inputTriggerKey = preset.defaultTriggerKey
+            AppStorage.optionSide = preset.defaultModifierSide
+            customVoiceShortcut = preset.defaultCustomShortcut
+            AppStorage.customVoiceShortcut = preset.defaultCustomShortcut
+        }
+        onInputTriggerChanged?()
+    }
+
+    func setCustomVoiceShortcut(_ shortcut: RemoteCustomShortcut?) {
+        customVoiceShortcut = shortcut
+        AppStorage.customVoiceShortcut = shortcut
+        if shortcut != nil && voiceToolPreset != .superwhisper {
+            voiceToolPreset = .custom
+            AppStorage.voiceToolPreset = .custom
+        }
+        onInputTriggerChanged?()
+    }
+
+    func alignWithDoubaoShortcut() {
+        guard let mapped = doubaoShortcut?.mappedTrigger() else { return }
+        voiceToolPreset = .doubao
+        AppStorage.voiceToolPreset = .doubao
+        customVoiceShortcut = nil
+        AppStorage.customVoiceShortcut = nil
+        inputTriggerKey = mapped.key
+        optionSide = mapped.side
+        AppStorage.inputTriggerKey = mapped.key
+        AppStorage.optionSide = mapped.side
+        onInputTriggerChanged?()
+    }
+
+    func applyVibeCodingPreset() {
+        RemoteMappingStore.shared.applyVibeCodingPreset()
+        setSeparateMicMode(true)
+        onRemoteMappingEnabledChanged?(.chromecast, true)
+        CastRemoteConfigStore.shared.save()
+    }
+
+    func updateQuickApp(slotID: String, name: String, bundleID: String) {
+        CastRemoteConfigStore.shared.updateQuickApp(
+            slotID: slotID,
+            name: name,
+            bundleID: bundleID
+        )
+    }
+
+    func chooseQuickAppFromPanel(slotID: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.title = L10n.text("选择要一键打开的应用", "Choose an Application")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        guard let bundle = Bundle(url: appURL),
+              let bundleID = bundle.bundleIdentifier,
+              !bundleID.isEmpty
+        else { return }
+        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? appURL.deletingPathExtension().lastPathComponent
+        updateQuickApp(slotID: slotID, name: displayName, bundleID: bundleID)
+    }
+
+    func refreshBluetoothProfileStatus() {
+        let nativeHID = chromecastNativeHIDConnected
+        let redacted = btleRedactedObserved
+        let unredacted = btleUnredactedObserved
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let detected = BluetoothLoggingProfileStatus.detect(
+                nativeHIDConnected: nativeHID,
+                redactedObserved: redacted,
+                unredactedObserved: unredacted
+            )
+            DispatchQueue.main.async {
+                self?.bluetoothProfileStatus = detected
+            }
+        }
+    }
+
+    func installBluetoothLoggingProfile() {
+        if let profileURL = BluetoothLoggingProfileStatus.bundledProfileURL() {
+            NSWorkspace.shared.open(profileURL)
+        }
+        let settingsCandidates = [
+            "x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+            "x-apple.systempreferences:com.apple.preferences.configurationprofiles",
+        ]
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            for raw in settingsCandidates {
+                if let url = URL(string: raw), NSWorkspace.shared.open(url) {
+                    break
+                }
+            }
+        }
+    }
+
     func setUITheme(_ theme: UIAppearanceTheme) {
         guard uiTheme != theme else { return }
         uiTheme = theme
@@ -370,10 +357,14 @@ final class ConsoleViewModel: ObservableObject {
         inputTriggerKey = AppStorage.inputTriggerKey
         optionSide = AppStorage.optionSide
         separateRemoteMicMode = AppStorage.separateRemoteMicMode
+        invertScrollDirection = AppStorage.invertScrollDirection
+        voiceToolPreset = AppStorage.voiceToolPreset
+        customVoiceShortcut = AppStorage.customVoiceShortcut
         uiTheme = AppStorage.uiTheme
         launchAtLoginEnabled = LaunchAtLogin.isEnabled
         onThemeChanged?(uiTheme)
         refreshDoubaoShortcut()
+        refreshBluetoothProfileStatus()
     }
 
     func refreshPermissions() {

@@ -14,6 +14,9 @@ struct CastRemoteConfig: Codable, Equatable {
     var optionSide: String
     var uiTheme: String
     var chromecastPeripheralUUID: String?
+    var invertScrollDirection: Bool
+    var voiceToolPreset: String
+    var customVoiceShortcut: RemoteCustomShortcut?
     var quickApps: [QuickAppBinding]
     var mappings: [String: [String: String]]
 
@@ -24,6 +27,9 @@ struct CastRemoteConfig: Codable, Equatable {
         case optionSide
         case uiTheme
         case chromecastPeripheralUUID
+        case invertScrollDirection
+        case voiceToolPreset
+        case customVoiceShortcut
         case quickApps
         case mappings
     }
@@ -35,6 +41,9 @@ struct CastRemoteConfig: Codable, Equatable {
         optionSide: String,
         uiTheme: String,
         chromecastPeripheralUUID: String?,
+        invertScrollDirection: Bool = false,
+        voiceToolPreset: String = VoiceToolPreset.doubao.rawValue,
+        customVoiceShortcut: RemoteCustomShortcut? = nil,
         quickApps: [QuickAppBinding],
         mappings: [String: [String: String]]
     ) {
@@ -44,6 +53,9 @@ struct CastRemoteConfig: Codable, Equatable {
         self.optionSide = optionSide
         self.uiTheme = uiTheme
         self.chromecastPeripheralUUID = chromecastPeripheralUUID
+        self.invertScrollDirection = invertScrollDirection
+        self.voiceToolPreset = voiceToolPreset
+        self.customVoiceShortcut = customVoiceShortcut
         self.quickApps = quickApps
         self.mappings = mappings
     }
@@ -59,6 +71,18 @@ struct CastRemoteConfig: Codable, Equatable {
             String.self,
             forKey: .chromecastPeripheralUUID
         )
+        invertScrollDirection = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .invertScrollDirection
+        ) ?? false
+        voiceToolPreset = try container.decodeIfPresent(
+            String.self,
+            forKey: .voiceToolPreset
+        ) ?? VoiceToolPreset.doubao.rawValue
+        customVoiceShortcut = try container.decodeIfPresent(
+            RemoteCustomShortcut.self,
+            forKey: .customVoiceShortcut
+        )
         quickApps = try container.decode([QuickAppBinding].self, forKey: .quickApps)
         mappings = try container.decode([String: [String: String]].self, forKey: .mappings)
     }
@@ -72,17 +96,23 @@ struct CastRemoteConfig: Codable, Equatable {
         try container.encode(uiTheme, forKey: .uiTheme)
         // Always emit `null` explicitly when unset so exported JSON mirrors Config/default-config.json.
         try container.encode(chromecastPeripheralUUID, forKey: .chromecastPeripheralUUID)
+        try container.encode(invertScrollDirection, forKey: .invertScrollDirection)
+        try container.encode(voiceToolPreset, forKey: .voiceToolPreset)
+        try container.encodeIfPresent(customVoiceShortcut, forKey: .customVoiceShortcut)
         try container.encode(quickApps, forKey: .quickApps)
         try container.encode(mappings, forKey: .mappings)
     }
 
-    static let defaultTemplate = CastRemoteConfig(
+    static let vibeCodingPreset = CastRemoteConfig(
         version: 1,
         separateRemoteMicMode: true,
         inputTriggerKey: "option",
         optionSide: "right",
         uiTheme: "apple",
         chromecastPeripheralUUID: nil,
+        invertScrollDirection: false,
+        voiceToolPreset: VoiceToolPreset.doubao.rawValue,
+        customVoiceShortcut: nil,
         quickApps: [
             QuickAppBinding(id: "openApp1", name: "Chrome", bundleID: "com.google.Chrome"),
             QuickAppBinding(id: "openApp2", name: "微信", bundleID: "com.tencent.xinWeChat"),
@@ -107,6 +137,8 @@ struct CastRemoteConfig: Codable, Equatable {
             ],
         ]
     )
+
+    static let defaultTemplate = vibeCodingPreset
 }
 
 enum CastRemoteConfigError: LocalizedError {
@@ -189,6 +221,9 @@ final class CastRemoteConfigStore: ObservableObject {
         AppStorage.inputTriggerKey = trigger
         AppStorage.optionSide = side
         AppStorage.uiTheme = theme
+        AppStorage.invertScrollDirection = decoded.invertScrollDirection
+        AppStorage.voiceToolPreset = VoiceToolPreset(rawValue: decoded.voiceToolPreset) ?? .doubao
+        AppStorage.customVoiceShortcut = decoded.customVoiceShortcut
 
         Self.applyMappings(decoded.mappings)
 
@@ -209,6 +244,40 @@ final class CastRemoteConfigStore: ObservableObject {
         config.quickApps.first(where: { $0.id == slotID })
             ?? CastRemoteConfig.defaultTemplate.quickApps.first(where: { $0.id == slotID })
     }
+
+    func updateQuickApp(slotID: String, name: String, bundleID: String) {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedBundleID = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty, !trimmedBundleID.isEmpty else { return }
+
+        var updated = config
+        if let index = updated.quickApps.firstIndex(where: { $0.id == slotID }) {
+            updated.quickApps[index] = QuickAppBinding(
+                id: slotID,
+                name: trimmedName,
+                bundleID: trimmedBundleID
+            )
+        } else {
+            updated.quickApps.append(
+                QuickAppBinding(id: slotID, name: trimmedName, bundleID: trimmedBundleID)
+            )
+        }
+        config = updated
+        save()
+        RemoteMappingStore.shared.notifyChanged()
+        print("[CONFIG] updated quickApp \(slotID) -> \(trimmedName) (\(trimmedBundleID))")
+    }
+
+    static let popularQuickApps: [(name: String, bundleID: String)] = [
+        ("Chrome", "com.google.Chrome"),
+        ("微信", "com.tencent.xinWeChat"),
+        ("Obsidian", "md.obsidian"),
+        ("Cursor", "com.todesktop.230313mzl4w4u92"),
+        ("VS Code", "com.microsoft.VSCode"),
+        ("Terminal", "com.apple.Terminal"),
+        ("Ghostty", "com.mitchellh.ghostty"),
+        ("Safari", "com.apple.Safari"),
+    ]
 
     func launchQuickApp(slotID: String) {
         guard let binding = quickApp(for: slotID) else {
@@ -304,6 +373,9 @@ final class CastRemoteConfigStore: ObservableObject {
             optionSide: AppStorage.optionSide.rawValue,
             uiTheme: AppStorage.uiTheme.rawValue,
             chromecastPeripheralUUID: Self.readChromecastUUID() ?? config.chromecastPeripheralUUID,
+            invertScrollDirection: AppStorage.invertScrollDirection,
+            voiceToolPreset: AppStorage.voiceToolPreset.rawValue,
+            customVoiceShortcut: AppStorage.customVoiceShortcut,
             quickApps: config.quickApps,
             mappings: exportedMappings
         )
