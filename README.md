@@ -39,15 +39,15 @@ Save as Resources/demo.gif and place above the keymap image.
 
 ## Get Started in 3 Steps
 
-1. **Download and drag to Applications.** Download `CastRemote-1.0.0.dmg` from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases), drag the app into `/Applications`, and launch it. The app and installer still use the project's earlier name, CastRemote.
+1. **Download and drag to Applications.** Download the latest CastRemote DMG from [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases/latest), drag the app into `/Applications`, and launch it. The app and installer still use the project's earlier name, CastRemote.
 2. **Apply the preset and grant permissions.** Click **Vibe Coding** in the Remote tab, enable Bluetooth, Accessibility, and Input Monitoring in System Settings when prompted, and choose your voice tool. CastRemote asks for Microphone access the first time it opens; click **Allow**. If you declined, click **Open System Settings** in the banner on the Remote tab and turn CastRemote on. If your `26.7` remote buttons do not respond on macOS 26.2, open **Voice & System** and click **Install Profile** to enable memory-only Bluetooth logging.
 3. **Pick up the remote and talk.** Hold the Voice button to dictate, tap OK to send, and hold the side volume keys to scroll.
 
-> **First launch:** the v1.0.0 DMG is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or build it yourself with the developer guide below.
+> **First launch:** the DMG is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or build it yourself with the developer guide below.
 
 > Voice dictation routes remote audio through a local virtual mic (`vRemoteDr 2ch`). The DMG does not include it. If your Mac does not have it yet, clone this repo and run the four virtual mic commands in the guide below; you do not need to build the app.
 
-> **Compatibility:** the v1.0.0 DMG is Apple Silicon only (`arm64`) and does not run on Intel Macs. Building from source on Intel is untested. X6-Remote works over native HID, so it needs no Bluetooth profile, but its voice input uses the same virtual mic. The Vibe Coding preset only sets Chromecast buttons, so map X6 buttons yourself in the Remote tab.
+> **Compatibility:** the DMG is Apple Silicon only (`arm64`) and does not run on Intel Macs. Building from source on Intel is untested. X6-Remote works over native HID, so it needs no Bluetooth profile, but its voice input uses the same virtual mic. The Vibe Coding preset only sets Chromecast buttons, so map X6 buttons yourself in the Remote tab.
 
 <details>
 <summary>Build from source, set up the virtual mic, or run tests (Developers)</summary>

@@ -39,15 +39,15 @@
 
 ## 3 步用起来
 
-1. **下载并拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases) 下载 `CastRemote-1.0.0.dmg`，把应用拖进「应用程序」打开。App 和安装包目前仍叫 CastRemote，是这个项目之前的名字。
+1. **下载并拖进应用程序。** 到 [GitHub Releases](https://github.com/cassieliang6709/ReCast/releases/latest) 下载最新的 CastRemote DMG，把应用拖进「应用程序」打开。App 和安装包目前仍叫 CastRemote，是这个项目之前的名字。
 2. **套用预设并授予权限。** 在「遥控器」页点 **Vibe Coding 预设**，按提示勾上蓝牙、辅助功能和输入监控权限，再选好你的语音工具。第一次打开时系统会询问麦克风权限，点 **允许**；如果点了不允许，在「遥控器」页顶部的提示条里点 **打开系统设置**，再打开 CastRemote 的开关。如果 `26.7` 固件在 macOS 26.2 上按键没反应，切到「语音与系统」点 **安装描述文件**，启用纯内存蓝牙日志即可恢复按键。
 3. **拿起遥控器开说。** 按住语音键说话，按 OK 发送，按住侧面音量键滚一下页面试试。
 
-> **第一次打开会被系统拦下：** v1.0.0 的 DMG 用的是临时自签名（ad-hoc），没有经过 Apple 公证。先双击打开一次，再到「系统设置 → 隐私与安全性」点 **仍要打开**，也可以按下面的开发者指南自己编译。
+> **第一次打开会被系统拦下：** DMG 用的是临时自签名（ad-hoc），没有经过 Apple 公证。先双击打开一次，再到「系统设置 → 隐私与安全性」点 **仍要打开**，也可以按下面的开发者指南自己编译。
 
 > 遥控器语音需要本机有一个虚拟麦克风（`vRemoteDr 2ch`）。DMG 里不包含它。如果之前没装过，先 clone 本仓库，再运行下面开发者指南里生成虚拟麦克风的 4 条命令，不需要编译 App。
 
-> **兼容性：** v1.0.0 的 DMG 只支持 Apple Silicon（`arm64`），不能在 Intel Mac 上运行；在 Intel 上从源码编译未经验证。X6 遥控器走原生 HID，不需要安装蓝牙描述文件，但语音同样要用这个虚拟麦克风。Vibe Coding 预设只设置 Chromecast 的按键，X6 的按键要在「遥控器」页自己绑定。
+> **兼容性：** DMG 只支持 Apple Silicon（`arm64`），不能在 Intel Mac 上运行；在 Intel 上从源码编译未经验证。X6 遥控器走原生 HID，不需要安装蓝牙描述文件，但语音同样要用这个虚拟麦克风。Vibe Coding 预设只设置 Chromecast 的按键，X6 的按键要在「遥控器」页自己绑定。
 
 <details>
 <summary>从源码编译 / 本地构建虚拟麦克风驱动 / 运行自检（开发者指南）</summary>
@@ -58,7 +58,7 @@
 git clone https://github.com/cassieliang6709/ReCast.git
 cd ReCast
 
-# 编译签名版 App 并生成 dist/CastRemote-1.0.0.dmg
+# 编译签名版 App 并生成 dist/ 下的 DMG
 ./Scripts/build-dmg.sh
 
 # 或编译后直接安装到 ~/Applications/CastRemote.app
